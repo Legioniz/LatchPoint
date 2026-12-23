@@ -23,23 +23,38 @@ func _run() -> void:
 
 
 func _check_player_interaction_contract() -> void:
-	var player_script := load("res://Scene/player.gd") as Script
-	var player_scene := load("res://Scene/player.tscn") as PackedScene
-	if player_script == null or player_scene == null:
-		failures.append("Player interaction resources could not be loaded.")
+	var main_scene := load("res://Scene/main.tscn") as PackedScene
+	if main_scene == null:
+		failures.append("Gameplay scene could not be loaded for interaction integration.")
 		return
-	var player := player_scene.instantiate()
-	root.add_child(player)
+	var world := main_scene.instantiate()
+	root.add_child(world)
 	await process_frame
+	var player := world.get_node_or_null("Player") as CharacterBody2D
+	if player == null:
+		failures.append("Gameplay scene is missing its player.")
+		world.queue_free()
+		await process_frame
+		return
 	if not InputMap.has_action("interact"):
 		failures.append("The interact InputMap action was not registered.")
 	if player.get_node_or_null("InteractionArea") == null:
 		failures.append("Player scene is missing its interaction detection area.")
 	if player.get_node_or_null("InteractionUI/Prompt") == null:
 		failures.append("Player scene is missing its contextual interaction prompt.")
-	player.queue_free()
+	for _frame in range(5):
+		await physics_frame
+	var target = player.get("current_interactable")
+	if target == null or target.name != "GateSwitch":
+		failures.append("Player proximity sensor did not select the nearby gate switch.")
+	else:
+		player.call("_try_interact")
+		await process_frame
+		var door := world.get_node_or_null("ExitDoor")
+		if door == null or not bool(door.get("is_open")):
+			failures.append("Player interaction did not activate the nearby gate switch.")
+	world.queue_free()
 	await process_frame
-
 
 func _check_switch_and_door() -> void:
 	var fixture := Node2D.new()
