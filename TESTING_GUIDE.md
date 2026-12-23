@@ -215,3 +215,21 @@ Local Godot execution was unavailable in this environment. Native desktop resizi
 The probe now records the first physics tick on which floor, wall and ceiling contacts are classified. The floor-first fixture requires the floor tick to be strictly earlier than the wall tick; the wall-first fixture requires the reverse. Equal first-contact ticks fail the test.
 
 Godot 4.7.2 run [51218645713](https://github.com/Legioniz/LatchPoint/actions/runs/51218645713) passed resource import, all GDScript parsing, physics/scene smoke (including the strict first-contact-order assertions), boot/settings/gamepad smoke, and responsive-menu layout validation at 320x480, 640x360 and 1280x720. The physics, boot and menu-layout processes each completed audio shutdown verification; the full verbose log contained no retained ObjectDB/MP3/StringName diagnostics or Godot ERROR/WARNING lines. The existing non-fatal checkout action Node.js 20 deprecation warning remains.
+
+
+## Extended deterministic physics regressions
+
+The physics smoke test now includes isolated fixtures for:
+
+- **Slope:** a convex polygon ramp must be classified as a floor, and the returned floor normal must be non-vertical while still pointing upward.
+- **One-way platform:** a probe falling from above must land; a probe moving upward from below must pass through without floor, wall or ceiling contact.
+- **Moving platform:** an AnimatableBody2D with physics synchronization must carry a grounded probe when translated horizontally.
+- **High-speed wall impact:** a probe moving at 6,000 px/s must register contact with a 4-pixel-thick wall and remain outside its collision boundary.
+
+Run the complete physics suite with:
+
+```sh
+godot --headless --path . --verbose --script res://tests/physics_smoke_test.gd
+```
+
+These are deterministic test fixtures, not production mechanics. They do not change the player controller, platform scenes or collision configuration. They do not cover every slope angle, moving-platform rotation, platform reversal, one-way edge cases, arbitrary frame rates, or all high-speed diagonal trajectories. Manual visible-collision-shape inspection remains necessary.

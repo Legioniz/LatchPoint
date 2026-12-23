@@ -331,3 +331,24 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - Final updated head `27f8ea4e11c395656fbe03ace8e62a6b0c10c5ef` passed Godot 4.7.2 [GitHub Actions run 51218645713](https://github.com/Legioniz/LatchPoint/actions/runs/51218645713): resource import, every tracked-GDScript parse check, physics/scene smoke (including strict floor-first and wall-first contact-order assertions), boot/settings/gamepad smoke, and responsive-menu layout validation at 320x480, 640x360 and 1280x720.
 - The full verbose log recorded successful audio shutdown diagnostics after the physics (13 frames), boot (8 frames) and menu-layout (2 frames) processes. No retained ObjectDB, AudioStreamMP3, AudioStreamPlaybackMP3 or StringName diagnostics and no Godot ERROR/WARNING lines appeared. The existing non-fatal actions/checkout@v4 Node.js 20 deprecation warning remains.
 
+
+
+## 2026-12-23 — Extended deterministic physics regression coverage
+
+**Objective:** expand the test-only physics suite beyond cardinal and concave-corner contacts, without changing the shipping controller or game design.
+
+- Added a sloped convex-polygon fixture and asserted that the probe registers a walkable floor with a non-vertical upward floor normal.
+- Added one-way platform cases for a falling probe approaching from above and a rising probe approaching from below. The first must land; the second must pass through without registering contact.
+- Added an AnimatableBody2D fixture with physics synchronization and verified that horizontal platform motion carries a grounded probe.
+- Added a high-speed collision case at 6,000 px/s against a 4-pixel-thick wall; the probe must register wall contact and remain outside the wall.
+- Reused a test-only probe factory. Extended the probe to retain the observed floor normal and identify slope contacts.
+- Updated the testing guide and backlog to distinguish completed regression slices from remaining edge cases.
+- No production player script, gameplay scene, asset, collision layer/mask, project setting, input map, audio behavior or dependency was changed.
+
+**Verification**
+- Local Godot execution: not available in this environment; GitHub Actions Godot 4.7.2 validation is required before treating these cases as verified.
+- CI status: pending push.
+- Manual visible-collision-shape inspection and physical gameplay testing: not performed.
+- Remaining physics coverage includes respawn overlap, broader slope angles, moving-platform reversal/rotation, and additional high-speed diagonal trajectories.
+
+**Scope:** test infrastructure and documentation only. No performance improvement is claimed.

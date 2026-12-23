@@ -341,3 +341,29 @@ The references are inspiration and technical evidence, not a feature checklist. 
 - Regression cases: send a diagonal probe toward the same corner from floor-first and wall-first starting positions. Record the first physics tick on which floor and wall contacts occur, require the expected contact to happen on a strictly earlier tick in each case, and verify the final probe bounds remain outside both surfaces within a 1-pixel tolerance.
 - Limitation: this verifies the order of the first classified contacts, not the complete collision-normal sequence or contact persistence. High-speed motion, slopes, one-way/moving platforms and respawn overlap remain separate coverage items.
 - Scope and licensing: this is test-only coverage based on official Godot API documentation; no third-party source code or assets were copied. No gameplay response, collision geometry or production movement code changed.
+
+
+## Extended deterministic physics regression coverage
+
+### Official Godot 4.7 — CharacterBody2D
+- Source: https://docs.godotengine.org/en/4.7/classes/class_characterbody2d.html
+- Relevant behavior: move_and_slide() classifies floor, wall and ceiling contacts; get_floor_normal() exposes the latest floor contact normal. The regression probe uses this to distinguish a sloped floor from a horizontal floor.
+- Project decision: retain the production player controller and use a test-only CharacterBody2D probe for slope contact classification.
+
+### Official Godot 4.7 — CollisionShape2D
+- Source: https://docs.godotengine.org/en/4.7/classes/class_collisionshape2d.html
+- Relevant behavior: one-way collision and its margin are configured on CollisionShape2D.
+- Project decision: test one-way collision from both sides: a descending probe must be supported from above, while an ascending probe must pass through from below.
+
+### Official Godot 4.7 — AnimatableBody2D
+- Source: https://docs.godotengine.org/en/4.7/classes/class_animatablebody2d.html
+- Relevant behavior: physics-synchronized AnimatableBody2D motion is intended for moving platforms and can transfer platform motion to CharacterBody2D.
+- Project decision: translate a synchronized platform horizontally while a probe is grounded and assert that the probe is carried with it.
+
+### High-speed collision regression
+- Official reference: https://docs.godotengine.org/en/4.7/tutorials/physics/using_character_body_2d.html
+- Project decision: move a test CharacterBody2D probe at 6,000 px/s toward a 4-pixel wall and assert a wall contact plus a non-penetrating final bound. This is a targeted regression, not a proof of continuous collision detection for every speed, direction or frame rate.
+
+### Scope and limitations
+- All fixtures are created and freed by the headless physics smoke test. No production gameplay code, scene, asset, collision configuration, project setting or dependency is changed.
+- The new tests do not cover respawn overlap, every slope angle, moving-platform rotation/reversal, one-way edge cases, or all high-speed diagonal trajectories. CI must pass before the new coverage is considered verified.
