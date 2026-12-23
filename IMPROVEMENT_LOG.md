@@ -346,8 +346,9 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - No production player script, gameplay scene, asset, collision layer/mask, project setting, input map, audio behavior or dependency was changed.
 
 **Verification**
-- Local Godot execution: not available in this environment; GitHub Actions Godot 4.7.2 validation is required before treating these cases as verified.
-- CI status: pending push.
+- Local Godot execution: not available in this environment.
+- GitHub Actions Godot 4.7.2 validation: passed in run [51220118025](https://github.com/Legioniz/LatchPoint/actions/runs/51220118025) on commit `d6fd865f15e48330bd9eadb4ebf10ee495bad2b8`. Resource import, all tracked-GDScript parsing, the expanded physics smoke test, boot/settings/gamepad smoke test and responsive menu layout test all passed.
+- The physics smoke output explicitly confirms the slope, one-way, moving-platform and high-speed regression cases. Audio shutdown passed after 4 process frames at 44,100 Hz. No Godot ERROR/WARNING diagnostics or physics regression failure messages appeared in the full verbose job log; the existing checkout@v4 Node.js 20 deprecation warning remains non-fatal.
 - Manual visible-collision-shape inspection and physical gameplay testing: not performed.
 - Remaining physics coverage includes respawn overlap, broader slope angles, moving-platform reversal/rotation, and additional high-speed diagonal trajectories.
 
