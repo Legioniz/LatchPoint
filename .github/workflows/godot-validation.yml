@@ -49,6 +49,9 @@ jobs:
       - name: Run scene and physics smoke tests
         run: godot --headless --path . --verbose --script res://tests/physics_smoke_test.gd
 
+      - name: Verify player interactions
+        run: godot --headless --path . --verbose --script res://tests/interaction_smoke_test.gd
+
       - name: Boot the configured main scene
         run: godot --headless --path . --verbose --script res://tests/boot_smoke_test.gd
 
