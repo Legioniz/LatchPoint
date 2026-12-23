@@ -21,6 +21,8 @@ Items are not promises to implement immediately. Re-score them after inspecting 
 
 ## P2 — Game systems (dependent on core-loop decision)
 
+- [x] **Establish reusable contextual interactions.** Added a nearest-target player sensor, E/X keyboard/gamepad action, contextual prompt, switch-linked gate, and one-shot pickup with duplicate inventory protection. Automated checks cover switch/door collision state and pickup behavior. Inventory UI, persistence, richer object feedback, interaction animations/audio, and physical-controller/manual readability checks remain open.
+
 - [ ] **Items, tools and pickups.** Goal: introduce only items that create meaningful player decisions. Acceptance: pickup/trigger collision, duplicate protection, feedback, inventory/state changes and tests.
 - [ ] **Power-ups and upgrades.** Goal: build balanced progression with explicit stack/expiry/unlock rules. Acceptance: UI, audio, save representation and edge-case tests are integrated.
 - [ ] **World, enemies and hazards.** Goal: introduce reusable scenes and readable encounters. Acceptance: AI/state transitions, hitboxes, damage/cooldowns, difficulty pacing and collision regression tests.

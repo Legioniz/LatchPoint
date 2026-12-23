@@ -367,3 +367,12 @@ The references are inspiration and technical evidence, not a feature checklist. 
 ### Scope and limitations
 - All fixtures are created and freed by the headless physics smoke test. No production gameplay code, scene, asset, collision configuration, project setting or dependency is changed.
 - The new tests do not cover respawn overlap, every slope angle, moving-platform rotation/reversal, one-way edge cases, or all high-speed diagonal trajectories. CI must pass before the new coverage is considered verified.
+
+
+## 2026-12-23 — Proximity-based interaction architecture
+
+**Decision:** Use a player-owned Area2D sensor and a small reusable Interactable contract. Select the nearest available candidate, show its prompt, and activate it through a dedicated keyboard/gamepad action. Keep inventory state on the player and let one-shot pickups request collection through a narrow method contract.
+
+**Engine reference:** Godot's Area2D documentation describes monitoring overlap through collision layers/masks and notes that overlap lists update during physics processing; the implementation therefore uses a dedicated mask and refreshes the target during the physics loop. See [Godot Area2D](https://docs.godotengine.org/en/stable/classes/class_area2d.html) and [Godot InputMap](https://docs.godotengine.org/en/stable/classes/class_inputmap.html).
+
+**Design constraints:** Interaction detection must not interfere with platform collision; target selection must be deterministic by distance; disabled/collected targets must not be offered; input must not collide with jump or menu-confirm; door visual and collision state must transition together. The current sample is deliberately small because the definitive LatchPoint core loop is still unconfirmed. Inventory UI, persistence, dialogue, and larger puzzle chains are deferred rather than assumed.

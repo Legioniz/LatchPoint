@@ -353,3 +353,16 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - Remaining physics coverage includes respawn overlap, broader slope angles, moving-platform reversal/rotation, and additional high-speed diagonal trajectories.
 
 **Scope:** test infrastructure and documentation only. No performance improvement is claimed.
+
+
+## 2026-12-23 — Contextual player interactions
+
+- Added an Interactable base contract with explicit availability and prompt text.
+- Added a player-owned proximity sensor that selects the nearest valid target and presents a contextual prompt.
+- Registered a dedicated Interact action for E and gamepad X without reusing jump or menu-confirm input.
+- Added a reusable ToggleSwitch and InteractableDoor pair. The switch toggles the linked gate; the gate disables/restores its collision shape with its visual state.
+- Added one-shot InteractablePickup objects and a player runtime inventory that rejects duplicate item IDs.
+- Integrated a switch, gate and Memory Shard pickup into the existing gameplay scene as a working sample.
+- Added a dedicated interaction smoke test and CI step.
+- Godot 4.7.2 CI run [51221035323](https://github.com/Legioniz/LatchPoint/actions/runs/51221035323) passed import, tracked-GDScript parsing, full physics smoke, interaction integration, boot/settings/gamepad smoke and responsive-menu layout checks. The interaction process observed clean Dummy-driver audio shutdown after 10 process frames at 44,100 Hz, with no interaction-test ERROR/WARNING or retained audio-resource diagnostics in its log.
+- Still unverified: physical controller hardware, in-window prompt legibility, and interaction tuning during hands-on play.

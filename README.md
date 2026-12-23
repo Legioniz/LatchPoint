@@ -24,6 +24,14 @@ The player uses Godot's built-in input actions:
 
 Review **Project Settings → Input Map** for the active key bindings.
 
+## Interaction controls
+
+- Move: Left / Right arrows or mapped horizontal controls.
+- Jump: Space / Enter (built-in `ui_accept`).
+- Interact: **E** on keyboard or **X** on a gamepad.
+- The nearest available object within interaction range displays a contextual prompt.
+- The gameplay sample includes a switch-operated gate and a one-shot Memory Shard pickup. The switch toggles the gate; collected items are tracked in the player's runtime inventory. Inventory is not yet persisted.
+
 ## Current status
 
 - Player movement uses configurable speed, acceleration, friction and jump velocity.

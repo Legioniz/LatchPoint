@@ -3,9 +3,21 @@
 [ext_resource type="PackedScene" uid="uid://ctah3x4atinh6" path="res://Scene/player.tscn" id="1_f6udf"]
 [ext_resource type="Texture2D" uid="uid://grenc3wbyhq2" path="res://icon.svg" id="2_sblpm"]
 [ext_resource type="PackedScene" uid="uid://bpo0n7rkd6qjd" path="res://pause_menu.tscn" id="3_pause"]
+[ext_resource type="Script" path="res://interactables/door.gd" id="4_door"]
+[ext_resource type="Script" path="res://interactables/toggle_switch.gd" id="5_switch"]
+[ext_resource type="Script" path="res://interactables/pickup.gd" id="6_pickup"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_of7fa"]
 size = Vector2(122, 123)
+
+[sub_resource type="RectangleShape2D" id="DoorCollision"]
+size = Vector2(28, 104)
+
+[sub_resource type="CircleShape2D" id="SwitchRange"]
+radius = 24.0
+
+[sub_resource type="CircleShape2D" id="PickupRange"]
+radius = 18.0
 
 [node name="Main" type="Node2D" unique_id=430915198]
 position = Vector2(507, 179)
@@ -93,6 +105,48 @@ texture = ExtResource("2_sblpm")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D6" unique_id=796888443]
 position = Vector2(-21, 23)
 shape = SubResource("RectangleShape2D_of7fa")
+
+[node name="ExitDoor" type="StaticBody2D" parent="."]
+position = Vector2(340, 45)
+collision_layer = 1
+collision_mask = 1
+script = ExtResource("4_door")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExitDoor"]
+shape = SubResource("DoorCollision")
+
+[node name="Visual" type="Polygon2D" parent="ExitDoor"]
+polygon = PackedVector2Array(-14, -52, 14, -52, 14, 52, -14, 52)
+color = Color(0.72, 0.25, 0.18, 1)
+
+[node name="GateSwitch" type="Area2D" parent="."]
+position = Vector2(-150, 30)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("5_switch")
+door_path = NodePath("../ExitDoor")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GateSwitch"]
+shape = SubResource("SwitchRange")
+
+[node name="Visual" type="Polygon2D" parent="GateSwitch"]
+polygon = PackedVector2Array(0, -15, 13, 0, 0, 15, -13, 0)
+color = Color(0.95, 0.72, 0.2, 1)
+
+[node name="MemoryShard" type="Area2D" parent="."]
+position = Vector2(-90, 20)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("6_pickup")
+item_id = &"memory_shard"
+display_name = "Memory Shard"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MemoryShard"]
+shape = SubResource("PickupRange")
+
+[node name="Visual" type="Polygon2D" parent="MemoryShard"]
+polygon = PackedVector2Array(0, -12, 10, 0, 0, 12, -10, 0)
+color = Color(0.3, 0.85, 0.95, 1)
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=457851112]
 layer = -1
