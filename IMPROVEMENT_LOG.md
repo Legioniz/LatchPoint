@@ -364,4 +364,5 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - Added one-shot InteractablePickup objects and a player runtime inventory that rejects duplicate item IDs.
 - Integrated a switch, gate and Memory Shard pickup into the existing gameplay scene as a working sample.
 - Added a dedicated interaction smoke test and CI step.
-- Not yet verified: Godot 4.7.2 CI run for this branch, physical controller hardware, in-window prompt legibility, and interaction tuning during hands-on play.
+- Godot 4.7.2 CI run [51221035323](https://github.com/Legioniz/LatchPoint/actions/runs/51221035323) passed import, tracked-GDScript parsing, full physics smoke, interaction integration, boot/settings/gamepad smoke and responsive-menu layout checks. The interaction process observed clean Dummy-driver audio shutdown after 10 process frames at 44,100 Hz, with no interaction-test ERROR/WARNING or retained audio-resource diagnostics in its log.
+- Still unverified: physical controller hardware, in-window prompt legibility, and interaction tuning during hands-on play.
