@@ -498,6 +498,8 @@ func _check_corner_collision_case(case_label: String, spawn_position: Vector2) -
 
 	var observed_floor := bool(probe.get("observed_floor"))
 	var observed_wall := bool(probe.get("observed_wall"))
+	var first_floor_tick := int(probe.get("first_floor_contact_tick"))
+	var first_wall_tick := int(probe.get("first_wall_contact_tick"))
 	var floor_top := 90.0
 	var wall_left := 90.0
 	var player_bottom := probe.global_position.y + PROBE_SIZE.y * 0.5
@@ -507,6 +509,17 @@ func _check_corner_collision_case(case_label: String, spawn_position: Vector2) -
 		failures.append("Physics probe did not register floor contact in the %s corner approach." % case_label)
 	if not observed_wall:
 		failures.append("Physics probe did not register wall contact in the %s corner approach." % case_label)
+	if observed_floor and observed_wall:
+		if case_label == "floor-first" and first_floor_tick >= first_wall_tick:
+			failures.append(
+				"Floor-first corner approach contacted the wall first or both surfaces on the same physics tick (floor=%d, wall=%d)." %
+				[first_floor_tick, first_wall_tick]
+			)
+		elif case_label == "wall-first" and first_wall_tick >= first_floor_tick:
+			failures.append(
+				"Wall-first corner approach contacted the floor first or both surfaces on the same physics tick (wall=%d, floor=%d)." %
+				[first_wall_tick, first_floor_tick]
+			)
 	if player_bottom > floor_top + 1.0:
 		failures.append("Physics probe penetrated the floor in the %s corner approach." % case_label)
 	if player_right > wall_left + 1.0:

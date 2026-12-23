@@ -4,11 +4,23 @@ var commanded_velocity: Vector2 = Vector2.ZERO
 var observed_floor := false
 var observed_wall := false
 var observed_ceiling := false
+var physics_tick := 0
+var first_floor_contact_tick := -1
+var first_wall_contact_tick := -1
+var first_ceiling_contact_tick := -1
 
 
 func _physics_process(_delta: float) -> void:
 	velocity = commanded_velocity
 	move_and_slide()
+	physics_tick += 1
+
+	if first_floor_contact_tick < 0 and is_on_floor():
+		first_floor_contact_tick = physics_tick
+	if first_wall_contact_tick < 0 and is_on_wall():
+		first_wall_contact_tick = physics_tick
+	if first_ceiling_contact_tick < 0 and is_on_ceiling():
+		first_ceiling_contact_tick = physics_tick
 
 	observed_floor = observed_floor or is_on_floor()
 	observed_wall = observed_wall or is_on_wall()

@@ -317,3 +317,15 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - The full verbose log recorded Dummy-driver mix resets at 44,100 Hz after 13 physics frames, 8 boot frames and 4 menu-layout frames. No retained ObjectDB, AudioStreamMP3, AudioStreamPlaybackMP3 or StringName diagnostics, and no Godot ERROR/WARNING lines, appeared after any test process.
 - The workflow emitted only the existing non-fatal actions/checkout@v4 Node.js 20 deprecation warning, tracked separately by PR #11.
 - Manual visible-collision review, native desktop resize, physical-controller/touch testing and performance profiling were not performed.
+
+
+## 2026-12-23 — Explicit corner contact-order assertions
+
+**Review finding resolved:** the original corner cases used floor-first and wall-first labels and different spawn positions but only asserted that both contacts eventually occurred. They did not prove the expected order.
+
+- Added per-probe physics tick counting and first-contact tick fields for floor, wall and ceiling.
+- The floor-first case now requires the first floor-contact tick to be strictly earlier than the first wall-contact tick.
+- The wall-first case now requires the first wall-contact tick to be strictly earlier than the first floor-contact tick.
+- Missing contacts continue to fail their existing assertions; simultaneous first contact also fails the order assertion.
+- Kept the shipping player controller, scenes, collision geometry, project settings and audio behavior unchanged.
+- GitHub Actions validation for the updated head is pending; no test pass is claimed until the new run and verbose shutdown logs are inspected.
