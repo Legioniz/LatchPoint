@@ -192,3 +192,18 @@ The test is also part of .github/workflows/godot-validation.yml. After freeing i
 
 
 Godot 4.7.2 run [45344414253](https://github.com/Legioniz/LatchPoint/actions/runs/45344414253) passed the responsive layout test and all existing validation steps. The verbose log records the layout test's shared audio shutdown on the Dummy driver at 44,100 Hz (initial next-mix estimate 0.0127 s; observed reset after 2 process frames), with no retained MP3/ObjectDB/StringName diagnostics or Godot errors/warnings. The inherited actions/checkout@v4 Node.js 20 deprecation warning remains tracked by PR #11.
+
+
+## Integrated floor-wall corner regression
+
+The responsive-menu integration branch retains the existing menu, focus, gamepad, settings and audio checks while adding test-only floor-wall corner coverage:
+
+- The physics probe records whether floor, wall and ceiling contacts occurred at any point during its run.
+- A concave corner fixture uses two orthogonal rectangle shapes on one StaticBody2D.
+- The test drives the probe diagonally from both floor-first and wall-first starting positions.
+- Both contacts must be observed in each run, and the final probe bounds must remain outside both surfaces within a 1-pixel tolerance.
+- The accumulated flags establish that both contacts occurred during the run; they do not assert simultaneous contact in one physics tick.
+
+Godot 4.7.2 run [51217839764](https://github.com/Legioniz/LatchPoint/actions/runs/51217839764) passed resource import, all tracked-GDScript parsing, physics/scene smoke, boot/settings/gamepad smoke, and responsive-menu layout validation. All three smoke-test processes observed a Dummy-driver mix reset at 44,100 Hz: physics after 13 process frames, boot after 8, and menu layout after 4. The complete verbose log contained no retained ObjectDB/MP3/AudioStreamPlaybackMP3/StringName diagnostics and no Godot ERROR/WARNING lines after any process. The inherited actions/checkout@v4 Node.js 20 deprecation warning remains non-fatal and is tracked separately by PR #11.
+
+Local Godot execution was unavailable in this environment. Native desktop resizing, physical controller behavior, touch interaction, visible collision-shape review and performance profiling were not performed.

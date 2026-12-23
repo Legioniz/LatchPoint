@@ -312,4 +312,8 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - Each corner case asserts that both contacts were observed and that the probe remains outside both surfaces within a 1-pixel tolerance. The assertions cover contacts observed during the run; they do not require simultaneous floor-and-wall contact in one physics tick.
 - Preserved PR #20's `AUDIO_SHUTDOWN_VERIFIER` call, active-playback precondition, mix-cycle wait and deferred-cleanup behavior. No production player script, scene, asset, collision setting, input mapping, audio behavior or project setting changed.
 - Deliberately did not copy PR #13's separate high-speed probe changes: this integration ports only the PR #19 delta and leaves high-speed collision coverage as a distinct backlog item.
-- Local Godot validation is unavailable in this runtime. Integrated Godot 4.7.2 CI verification is pending; no test pass is claimed until the workflow logs are inspected.
+- Local Godot validation is unavailable in this runtime; verification was performed in GitHub Actions with Godot 4.7.2.
+- Integrated run [51217839764](https://github.com/Legioniz/LatchPoint/actions/runs/51217839764) passed resource import, every tracked-GDScript parse check, the physics/scene smoke test (including both corner approach orders), the boot/settings/gamepad smoke test and the responsive-menu layout test.
+- The full verbose log recorded Dummy-driver mix resets at 44,100 Hz after 13 physics frames, 8 boot frames and 4 menu-layout frames. No retained ObjectDB, AudioStreamMP3, AudioStreamPlaybackMP3 or StringName diagnostics, and no Godot ERROR/WARNING lines, appeared after any test process.
+- The workflow emitted only the existing non-fatal actions/checkout@v4 Node.js 20 deprecation warning, tracked separately by PR #11.
+- Manual visible-collision review, native desktop resize, physical-controller/touch testing and performance profiling were not performed.
