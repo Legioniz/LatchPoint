@@ -13,6 +13,9 @@
 radius = 18.0
 height = 96.0
 
+[sub_resource type="CircleShape2D" id="CircleShape2D_interaction"]
+radius = 88.0
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_of7fa"]
 animations = [{
 "frames": [{
@@ -78,3 +81,30 @@ sprite_frames = SubResource("SpriteFrames_of7fa")
 animation = &"idle"
 autoplay = "idle"
 frame_progress = 0.0073188357
+
+[node name="InteractionArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea"]
+shape = SubResource("CircleShape2D_interaction")
+
+[node name="InteractionUI" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Prompt" type="Label" parent="InteractionUI"]
+anchors_preset = 10
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -180.0
+offset_top = 24.0
+offset_right = 180.0
+offset_bottom = 56.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "[E / X] Interact"
