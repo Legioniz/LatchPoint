@@ -233,3 +233,18 @@ godot --headless --path . --verbose --script res://tests/physics_smoke_test.gd
 ```
 
 These are deterministic test fixtures, not production mechanics. They do not change the player controller, platform scenes or collision configuration. They do not cover every slope angle, moving-platform rotation, platform reversal, one-way edge cases, arbitrary frame rates, or all high-speed diagonal trajectories. Manual visible-collision-shape inspection remains necessary.
+
+
+## Player interaction system
+
+The player owns a dedicated Area2D sensor on collision mask 2. Reusable Interactable areas are monitorable on collision layer 2 and expose a prompt, availability check and interaction method. The player selects the nearest valid candidate within the configured radius, displays a contextual prompt, and accepts E (keyboard) or X (gamepad). The interaction sensor does not alter the player's physical collision mask.
+
+The gameplay scene includes a ToggleSwitch linked by NodePath to an InteractableDoor and a one-shot InteractablePickup. The door's collision shape is disabled while open and restored while closed. Pickups call the actor's inventory contract and free themselves after successful collection; duplicate item IDs are rejected by the player inventory.
+
+Run the interaction regression independently:
+
+```sh
+godot --headless --path . --verbose --script res://tests/interaction_smoke_test.gd
+```
+
+The test covers runtime input registration, required player nodes, switch/door state and deferred collision changes, pickup inventory updates, and duplicate collection rejection. It does not replace manual keyboard/gamepad playtesting, interaction-range visual review, prompt readability at different resolutions, or future inventory UI/save integration.
