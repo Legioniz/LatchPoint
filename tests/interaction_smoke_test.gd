@@ -1,6 +1,8 @@
 extends SceneTree
 ## Deterministic integration checks for interaction contracts and gameplay responses.
 
+const AUDIO_SHUTDOWN_VERIFIER := preload("res://tests/audio_shutdown_verifier.gd")
+
 var failures: Array[String] = []
 
 
