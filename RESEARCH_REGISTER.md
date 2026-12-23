@@ -330,3 +330,14 @@ The references are inspiration and technical evidence, not a feature checklist. 
 - Preserve existing scene names, signal targets, focus order, initial-focus behavior, input actions, disabled Load state, settings/audio scripts and scene transitions. The pause buttons move under MenuItems, so the pause controller and its regression test paths are updated together.
 - Add a deterministic SubViewport layout test for 320x480, 640x360 and 1280x720. It checks every interactive/menu content control stays within the viewport and that the selected controls do not overlap. This is automated geometry validation, not a substitute for native desktop, touch or physical-controller visual testing.
 - Official Godot documentation is used as an API/design reference. No third-party code, assets, fonts, audio, levels or text are copied; no new dependencies are introduced.
+
+
+## Concave floor-wall corner regression coverage
+
+### Godot 4.7 — CharacterBody2D movement and collision
+- Source: https://docs.godotengine.org/en/4.7/tutorials/physics/using_character_body_2d.html
+- Relevant behavior: `CharacterBody2D.move_and_slide()` performs physics movement and exposes floor, wall and ceiling contact classification after each movement tick.
+- Project decision: keep the shipping player controller unchanged. Extend the test-only probe to accumulate the contact classifications it observes over the full fixture run, then test a concave corner built from two orthogonal RectangleShape2D children on one StaticBody2D.
+- Regression cases: send a diagonal probe toward the same corner from floor-first and wall-first starting positions. Require both floor and wall contacts to have been observed in each run and verify the final probe bounds remain outside both surfaces within a 1-pixel tolerance.
+- Limitation: the accumulated flags establish that both contacts occurred during the run, not that they occurred simultaneously in a single physics tick. High-speed motion, slopes, one-way/moving platforms and respawn overlap remain separate coverage items.
+- Scope and licensing: this is test-only coverage based on official Godot API documentation; no third-party source code or assets were copied. No gameplay response, collision geometry or production movement code changed.

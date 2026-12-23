@@ -301,3 +301,15 @@ Each completed cycle records its purpose, affected files, sources, verification 
 **Verification:** first Godot 4.7.2 run [45344159805](https://github.com/Legioniz/LatchPoint/actions/runs/45344159805) passed the layout assertions but exposed retained AudioStreamMP3/ObjectDB diagnostics from the new standalone process. The test was corrected to invoke the existing shared audio-shutdown verifier after freeing its SubViewports. Follow-up run [45344414253](https://github.com/Legioniz/LatchPoint/actions/runs/45344414253) passed resource import, all tracked-GDScript parse checks, physics smoke, boot/settings/gamepad smoke, and the responsive layout test. The final verbose log checked all 12 menu/viewport combinations (42 control bounds/size checks plus pairwise overlap checks), observed audio mix resets after 6 boot frames and 2 layout-test frames at 44,100 Hz, and contained no Godot ERROR/WARNING or retained MP3/ObjectDB/StringName diagnostics. The only workflow warning was the existing actions/checkout@v4 Node.js 20 deprecation tracked by PR #11. Local Godot execution is unavailable in this runtime. Native desktop resize, touch and physical-controller visual checks remain manual follow-ups. No performance profile or ML test was performed.
 
 **Research:** Godot 4.7 Using Containers and Size and Anchors documentation. See RESEARCH_REGISTER.md. Commercial/indie gameplay comparisons are not applicable to this generic UI layout change; no third-party code or assets were reused.
+
+
+## 2026-12-23 — Floor-wall corner collision regression integration
+
+**Objective:** bring PR #19's corner-specific regression changes onto the responsive-menu integration head without importing its separate high-speed-collision parent or disturbing the shared audio shutdown verification.
+
+- Extended only the test-only `tests/physics_probe.gd` to accumulate floor, wall and ceiling contacts across physics ticks.
+- Updated `tests/physics_smoke_test.gd` to use those accumulated flags for its existing floor/wall/ceiling probes and added a concave floor-wall fixture with diagonal floor-first and wall-first approach cases.
+- Each corner case asserts that both contacts were observed and that the probe remains outside both surfaces within a 1-pixel tolerance. The assertions cover contacts observed during the run; they do not require simultaneous floor-and-wall contact in one physics tick.
+- Preserved PR #20's `AUDIO_SHUTDOWN_VERIFIER` call, active-playback precondition, mix-cycle wait and deferred-cleanup behavior. No production player script, scene, asset, collision setting, input mapping, audio behavior or project setting changed.
+- Deliberately did not copy PR #13's separate high-speed probe changes: this integration ports only the PR #19 delta and leaves high-speed collision coverage as a distinct backlog item.
+- Local Godot validation is unavailable in this runtime. Integrated Godot 4.7.2 CI verification is pending; no test pass is claimed until the workflow logs are inspected.

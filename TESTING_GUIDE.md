@@ -35,7 +35,7 @@ Run the menu boot, settings-persistence and display regression test:
 godot --headless --path . --verbose --script res://tests/boot_smoke_test.gd
 ```
 
-The physics smoke test checks required scene loading, gameplay player landing, and solid floor, wall, and ceiling collision probes. It also instantiates the real `Scene/player.tscn` in an isolated floor fixture and checks:
+The physics smoke test checks required scene loading, gameplay player landing, solid floor, wall, and ceiling probes, plus a concave floor-wall corner fixture. The test-only `physics_probe.gd` accumulates floor/wall/ceiling contact flags across physics ticks so a valid contact is not lost simply because it did not occur on the final tick. The corner fixture tests diagonal approaches in both floor-first and wall-first order and asserts that both surfaces were contacted without more than 1 pixel of penetration. It also instantiates the real `Scene/player.tscn` in an isolated floor fixture and checks:
 
 - Horizontal acceleration against the configured movement rate.
 - Horizontal friction after releasing right movement.
@@ -45,7 +45,7 @@ The physics smoke test checks required scene loading, gameplay player landing, a
 
 The real gameplay scene is also checked for a collision-layer contract: every enabled `StaticBody2D` platform must have a non-zero collision layer with at least one bit included in the player's `collision_mask`. The assertion uses bitwise overlap rather than assuming a specific layer number. This covers the current static platforms only; it does not claim coverage for hazards, one-way platforms, moving platforms, or future interactables.
 
-These are regression checks for the current controller, not a final movement-feel approval. Slopes, one-way platforms, moving platforms, hazards, high-speed gameplay movement, corners, and respawn overlap remain untested.
+These are regression checks for the current controller, not a final movement-feel approval. The corner assertions confirm that floor and wall contacts were both observed during each approach; they do not require both contacts to occur in the same physics tick. Slopes, one-way platforms, moving platforms, hazards, high-speed gameplay movement, and respawn overlap remain untested.
 
 ## Settings persistence diagnostics
 
@@ -88,7 +88,7 @@ Record the operating system, display setup, Godot version, and observed result i
 
 - Enable **Debug → Visible Collision Shapes** in the running editor/game.
 - Compare the player sprite with its CollisionShape2D.
-- Reproduce floor, wall, and ceiling contact using the existing smoke test before changing movement or collision geometry.
+- Reproduce floor, wall, ceiling, and both floor-first/wall-first concave corner approaches using the existing smoke test before changing movement or collision geometry.
 - Add a deterministic regression case whenever a physics defect is fixed.
 - Record scenarios not exercised by automation as unverified.
 
