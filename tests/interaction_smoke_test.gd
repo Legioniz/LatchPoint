@@ -45,6 +45,7 @@ func _check_switch_and_door() -> void:
 	var fixture := Node2D.new()
 	root.add_child(fixture)
 	var door := StaticBody2D.new()
+	door.name = "Door"
 	door.set_script(load("res://interactables/door.gd"))
 	var shape := CollisionShape2D.new()
 	var rectangle := RectangleShape2D.new()
@@ -62,10 +63,12 @@ func _check_switch_and_door() -> void:
 		failures.append("Door should start closed.")
 	if not bool(switch.interact(null)):
 		failures.append("A valid switch interaction was rejected.")
+	await process_frame
 	if not bool(door.get("is_open")) or not shape.disabled:
 		failures.append("Activating the switch did not open the door and disable its collision.")
 	if not bool(switch.interact(null)):
 		failures.append("The switch could not be toggled off.")
+	await process_frame
 	if bool(door.get("is_open")) or shape.disabled:
 		failures.append("Deactivating the switch did not close the door and restore collision.")
 	fixture.queue_free()
