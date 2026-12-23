@@ -12,8 +12,9 @@ func _run() -> void:
 	await _check_player_interaction_contract()
 	await _check_switch_and_door()
 	await _check_pickup_and_duplicate_protection()
+	await _shutdown_audio_before_exit()
 	if failures.is_empty():
-		print("LatchPoint interaction tests passed: input bindings, switch/door state, pickup and duplicate protection.")
+		print("LatchPoint interaction tests passed: proximity selection, switch/door state, pickup and duplicate protection.")
 		quit(0)
 		return
 	for failure in failures:
@@ -63,6 +64,7 @@ func _check_switch_and_door() -> void:
 	door.name = "Door"
 	door.set_script(load("res://interactables/door.gd"))
 	var shape := CollisionShape2D.new()
+	shape.name = "CollisionShape2D"
 	var rectangle := RectangleShape2D.new()
 	rectangle.size = Vector2(24.0, 80.0)
 	shape.shape = rectangle
@@ -110,3 +112,17 @@ func _check_pickup_and_duplicate_protection() -> void:
 	actor.queue_free()
 	pickup.queue_free()
 	await process_frame
+
+
+func _shutdown_audio_before_exit() -> void:
+	var verifier = AUDIO_SHUTDOWN_VERIFIER.new()
+	var result: Dictionary = await verifier.shutdown_and_wait(
+		self,
+		root.get_node_or_null("Audio"),
+		false,
+		"Interaction"
+	)
+	for failure in result["errors"]:
+		failures.append(String(failure))
+	if int(result["frames_waited"]) >= 0:
+		print("Audio shutdown diagnostic passed: %s" % String(result["diagnostic"]))
