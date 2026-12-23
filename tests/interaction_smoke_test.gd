@@ -9,9 +9,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_check_player_interaction_contract()
-	_check_switch_and_door()
-	_check_pickup_and_duplicate_protection()
+	await _check_player_interaction_contract()
+	await _check_switch_and_door()
+	await _check_pickup_and_duplicate_protection()
 	if failures.is_empty():
 		print("LatchPoint interaction tests passed: input bindings, switch/door state, pickup and duplicate protection.")
 		quit(0)
