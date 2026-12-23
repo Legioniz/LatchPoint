@@ -208,3 +208,10 @@ The responsive-menu integration branch retains the existing menu, focus, gamepad
 Godot 4.7.2 run [51217839764](https://github.com/Legioniz/LatchPoint/actions/runs/51217839764) passed resource import, all tracked-GDScript parsing, physics/scene smoke, boot/settings/gamepad smoke, and responsive-menu layout validation. All three smoke-test processes observed a Dummy-driver mix reset at 44,100 Hz: physics after 13 process frames, boot after 8, and menu layout after 4. The complete verbose log contained no retained ObjectDB/MP3/AudioStreamPlaybackMP3/StringName diagnostics and no Godot ERROR/WARNING lines after any process. The inherited actions/checkout@v4 Node.js 20 deprecation warning remains non-fatal and is tracked separately by PR #11.
 
 Local Godot execution was unavailable in this environment. Native desktop resizing, physical controller behavior, touch interaction, visible collision-shape review and performance profiling were not performed.
+
+
+### First-contact order assertion — final validation
+
+The probe now records the first physics tick on which floor, wall and ceiling contacts are classified. The floor-first fixture requires the floor tick to be strictly earlier than the wall tick; the wall-first fixture requires the reverse. Equal first-contact ticks fail the test.
+
+Godot 4.7.2 run [51218645713](https://github.com/Legioniz/LatchPoint/actions/runs/51218645713) passed resource import, all GDScript parsing, physics/scene smoke (including the strict first-contact-order assertions), boot/settings/gamepad smoke, and responsive-menu layout validation at 320x480, 640x360 and 1280x720. The physics, boot and menu-layout processes each completed audio shutdown verification; the full verbose log contained no retained ObjectDB/MP3/StringName diagnostics or Godot ERROR/WARNING lines. The existing non-fatal checkout action Node.js 20 deprecation warning remains.
