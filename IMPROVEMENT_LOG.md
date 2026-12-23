@@ -301,3 +301,55 @@ Each completed cycle records its purpose, affected files, sources, verification 
 **Verification:** first Godot 4.7.2 run [45344159805](https://github.com/Legioniz/LatchPoint/actions/runs/45344159805) passed the layout assertions but exposed retained AudioStreamMP3/ObjectDB diagnostics from the new standalone process. The test was corrected to invoke the existing shared audio-shutdown verifier after freeing its SubViewports. Follow-up run [45344414253](https://github.com/Legioniz/LatchPoint/actions/runs/45344414253) passed resource import, all tracked-GDScript parse checks, physics smoke, boot/settings/gamepad smoke, and the responsive layout test. The final verbose log checked all 12 menu/viewport combinations (42 control bounds/size checks plus pairwise overlap checks), observed audio mix resets after 6 boot frames and 2 layout-test frames at 44,100 Hz, and contained no Godot ERROR/WARNING or retained MP3/ObjectDB/StringName diagnostics. The only workflow warning was the existing actions/checkout@v4 Node.js 20 deprecation tracked by PR #11. Local Godot execution is unavailable in this runtime. Native desktop resize, touch and physical-controller visual checks remain manual follow-ups. No performance profile or ML test was performed.
 
 **Research:** Godot 4.7 Using Containers and Size and Anchors documentation. See RESEARCH_REGISTER.md. Commercial/indie gameplay comparisons are not applicable to this generic UI layout change; no third-party code or assets were reused.
+
+
+## 2026-12-23 — Floor-wall corner collision regression integration
+
+**Objective:** bring PR #19's corner-specific regression changes onto the responsive-menu integration head without importing its separate high-speed-collision parent or disturbing the shared audio shutdown verification.
+
+- Extended only the test-only `tests/physics_probe.gd` to accumulate floor, wall and ceiling contacts across physics ticks.
+- Updated `tests/physics_smoke_test.gd` to use those accumulated flags for its existing floor/wall/ceiling probes and added a concave floor-wall fixture with diagonal floor-first and wall-first approach cases.
+- Each corner case asserts that both contacts were observed and that the probe remains outside both surfaces within a 1-pixel tolerance. The assertions cover contacts observed during the run; they do not require simultaneous floor-and-wall contact in one physics tick.
+- Preserved PR #20's `AUDIO_SHUTDOWN_VERIFIER` call, active-playback precondition, mix-cycle wait and deferred-cleanup behavior. No production player script, scene, asset, collision setting, input mapping, audio behavior or project setting changed.
+- Deliberately did not copy PR #13's separate high-speed probe changes: this integration ports only the PR #19 delta and leaves high-speed collision coverage as a distinct backlog item.
+- Local Godot validation is unavailable in this runtime; verification was performed in GitHub Actions with Godot 4.7.2.
+- Integrated run [51217839764](https://github.com/Legioniz/LatchPoint/actions/runs/51217839764) passed resource import, every tracked-GDScript parse check, the physics/scene smoke test (including both corner approach orders), the boot/settings/gamepad smoke test and the responsive-menu layout test.
+- The full verbose log recorded Dummy-driver mix resets at 44,100 Hz after 13 physics frames, 8 boot frames and 4 menu-layout frames. No retained ObjectDB, AudioStreamMP3, AudioStreamPlaybackMP3 or StringName diagnostics, and no Godot ERROR/WARNING lines, appeared after any test process.
+- The workflow emitted only the existing non-fatal actions/checkout@v4 Node.js 20 deprecation warning, tracked separately by PR #11.
+- Manual visible-collision review, native desktop resize, physical-controller/touch testing and performance profiling were not performed.
+
+
+## 2026-12-23 — Explicit corner contact-order assertions
+
+**Review finding resolved:** the original corner cases used floor-first and wall-first labels and different spawn positions but only asserted that both contacts eventually occurred. They did not prove the expected order.
+
+- Added per-probe physics tick counting and first-contact tick fields for floor, wall and ceiling.
+- The floor-first case now requires the first floor-contact tick to be strictly earlier than the first wall-contact tick.
+- The wall-first case now requires the first wall-contact tick to be strictly earlier than the first floor-contact tick.
+- Missing contacts continue to fail their existing assertions; simultaneous first contact also fails the order assertion.
+- Kept the shipping player controller, scenes, collision geometry, project settings and audio behavior unchanged.
+- Final updated head `27f8ea4e11c395656fbe03ace8e62a6b0c10c5ef` passed Godot 4.7.2 [GitHub Actions run 51218645713](https://github.com/Legioniz/LatchPoint/actions/runs/51218645713): resource import, every tracked-GDScript parse check, physics/scene smoke (including strict floor-first and wall-first contact-order assertions), boot/settings/gamepad smoke, and responsive-menu layout validation at 320x480, 640x360 and 1280x720.
+- The full verbose log recorded successful audio shutdown diagnostics after the physics (13 frames), boot (8 frames) and menu-layout (2 frames) processes. No retained ObjectDB, AudioStreamMP3, AudioStreamPlaybackMP3 or StringName diagnostics and no Godot ERROR/WARNING lines appeared. The existing non-fatal actions/checkout@v4 Node.js 20 deprecation warning remains.
+
+
+
+## 2026-12-23 — Extended deterministic physics regression coverage
+
+**Objective:** expand the test-only physics suite beyond cardinal and concave-corner contacts, without changing the shipping controller or game design.
+
+- Added a sloped convex-polygon fixture and asserted that the probe registers a walkable floor with a non-vertical upward floor normal.
+- Added one-way platform cases for a falling probe approaching from above and a rising probe approaching from below. The first must land; the second must pass through without registering contact.
+- Added an AnimatableBody2D fixture with physics synchronization and verified that horizontal platform motion carries a grounded probe.
+- Added a high-speed collision case at 6,000 px/s against a 4-pixel-thick wall; the probe must register wall contact and remain outside the wall.
+- Reused a test-only probe factory. Extended the probe to retain the observed floor normal and identify slope contacts.
+- Updated the testing guide and backlog to distinguish completed regression slices from remaining edge cases.
+- No production player script, gameplay scene, asset, collision layer/mask, project setting, input map, audio behavior or dependency was changed.
+
+**Verification**
+- Local Godot execution: not available in this environment.
+- GitHub Actions Godot 4.7.2 validation: passed in run [51220118025](https://github.com/Legioniz/LatchPoint/actions/runs/51220118025) on commit `d6fd865f15e48330bd9eadb4ebf10ee495bad2b8`. Resource import, all tracked-GDScript parsing, the expanded physics smoke test, boot/settings/gamepad smoke test and responsive menu layout test all passed.
+- The physics smoke output explicitly confirms the slope, one-way, moving-platform and high-speed regression cases. Audio shutdown passed after 4 process frames at 44,100 Hz. No Godot ERROR/WARNING diagnostics or physics regression failure messages appeared in the full verbose job log; the existing checkout@v4 Node.js 20 deprecation warning remains non-fatal.
+- Manual visible-collision-shape inspection and physical gameplay testing: not performed.
+- Remaining physics coverage includes respawn overlap, broader slope angles, moving-platform reversal/rotation, and additional high-speed diagonal trajectories.
+
+**Scope:** test infrastructure and documentation only. No performance improvement is claimed.

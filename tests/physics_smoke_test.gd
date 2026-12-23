@@ -52,12 +52,17 @@ func _run() -> void:
 	await _check_gameplay_physics()
 	await _check_player_movement()
 	await _check_solid_collision_directions()
+	await _check_corner_collision_directions()
+	await _check_slope_collision()
+	await _check_one_way_platform_collision()
+	await _check_moving_platform_carry()
+	await _check_high_speed_collision()
 	await _shutdown_audio_before_exit()
 
 	if failures.is_empty():
 		print(
 			"LatchPoint tests passed: scenes loaded; player landed; movement regressions held; " +
-			"platform collision layers matched the player mask; floor, wall and ceiling collisions held; " +
+			"platform collision layers matched the player mask; floor, wall, ceiling, corner, slope, one-way, moving-platform and high-speed collision regressions held; " +
 			"audio shutdown observed a completed mix cycle."
 		)
 		quit(0)
@@ -417,17 +422,17 @@ func _check_collision_case(
 	var did_not_pass_through := false
 	match collision_side:
 		"floor":
-			collision_detected = probe.is_on_floor()
+			collision_detected = bool(probe.get("observed_floor"))
 			var floor_top := obstacle_position.y - obstacle_size.y * 0.5
 			var player_bottom := probe.global_position.y + PROBE_SIZE.y * 0.5
 			did_not_pass_through = player_bottom <= floor_top + 1.0
 		"wall":
-			collision_detected = probe.is_on_wall()
+			collision_detected = bool(probe.get("observed_wall"))
 			var wall_left := obstacle_position.x - obstacle_size.x * 0.5
 			var player_right := probe.global_position.x + PROBE_SIZE.x * 0.5
 			did_not_pass_through = player_right <= wall_left + 1.0
 		"ceiling":
-			collision_detected = probe.is_on_ceiling()
+			collision_detected = bool(probe.get("observed_ceiling"))
 			var ceiling_bottom := obstacle_position.y + obstacle_size.y * 0.5
 			var player_top := probe.global_position.y - PROBE_SIZE.y * 0.5
 			did_not_pass_through = player_top >= ceiling_bottom - 1.0
@@ -439,3 +444,293 @@ func _check_collision_case(
 
 	fixture.free()
 	await process_frame
+
+
+
+func _check_corner_collision_directions() -> void:
+	# Exercise both approach orders so the result does not depend on which
+	# orthogonal surface the physics solver encounters first.
+	await _check_corner_collision_case("floor-first", Vector2(-20.0, 0.0))
+	await _check_corner_collision_case("wall-first", Vector2(0.0, -20.0))
+
+
+func _check_corner_collision_case(case_label: String, spawn_position: Vector2) -> void:
+	var fixture := Node2D.new()
+	fixture.name = "CornerCollisionTestFixture"
+	root.add_child(fixture)
+
+	# One StaticBody2D owns both shapes, forming a concave floor-wall corner.
+	var corner_body := StaticBody2D.new()
+
+	var floor_shape := CollisionShape2D.new()
+	floor_shape.position = Vector2(0.0, 100.0)
+	var floor_rectangle := RectangleShape2D.new()
+	floor_rectangle.size = Vector2(200.0, 20.0)
+	floor_shape.shape = floor_rectangle
+	corner_body.add_child(floor_shape)
+
+	var wall_shape := CollisionShape2D.new()
+	wall_shape.position = Vector2(100.0, 0.0)
+	var wall_rectangle := RectangleShape2D.new()
+	wall_rectangle.size = Vector2(20.0, 200.0)
+	wall_shape.shape = wall_rectangle
+	corner_body.add_child(wall_shape)
+
+	fixture.add_child(corner_body)
+
+	var probe_script := load("res://tests/physics_probe.gd") as Script
+	if probe_script == null:
+		failures.append("Physics probe script could not be loaded for %s corner case." % case_label)
+		fixture.free()
+		return
+
+	var probe := CharacterBody2D.new()
+	probe.set_script(probe_script)
+	probe.position = spawn_position
+	probe.set("commanded_velocity", Vector2(500.0, 500.0))
+
+	var probe_shape := CollisionShape2D.new()
+	var probe_rectangle := RectangleShape2D.new()
+	probe_rectangle.size = PROBE_SIZE
+	probe_shape.shape = probe_rectangle
+	probe.add_child(probe_shape)
+	fixture.add_child(probe)
+
+	await process_frame
+	for _frame_index in range(PROBE_FRAMES_TO_SIMULATE):
+		await physics_frame
+
+	var observed_floor := bool(probe.get("observed_floor"))
+	var observed_wall := bool(probe.get("observed_wall"))
+	var first_floor_tick := int(probe.get("first_floor_contact_tick"))
+	var first_wall_tick := int(probe.get("first_wall_contact_tick"))
+	var floor_top := 90.0
+	var wall_left := 90.0
+	var player_bottom := probe.global_position.y + PROBE_SIZE.y * 0.5
+	var player_right := probe.global_position.x + PROBE_SIZE.x * 0.5
+
+	if not observed_floor:
+		failures.append("Physics probe did not register floor contact in the %s corner approach." % case_label)
+	if not observed_wall:
+		failures.append("Physics probe did not register wall contact in the %s corner approach." % case_label)
+	if observed_floor and observed_wall:
+		if case_label == "floor-first" and first_floor_tick >= first_wall_tick:
+			failures.append(
+				"Floor-first corner approach contacted the wall first or both surfaces on the same physics tick (floor=%d, wall=%d)." %
+				[first_floor_tick, first_wall_tick]
+			)
+		elif case_label == "wall-first" and first_wall_tick >= first_floor_tick:
+			failures.append(
+				"Wall-first corner approach contacted the floor first or both surfaces on the same physics tick (wall=%d, floor=%d)." %
+				[first_wall_tick, first_floor_tick]
+			)
+	if player_bottom > floor_top + 1.0:
+		failures.append("Physics probe penetrated the floor in the %s corner approach." % case_label)
+	if player_right > wall_left + 1.0:
+		failures.append("Physics probe penetrated the wall in the %s corner approach." % case_label)
+
+	fixture.free()
+	await process_frame
+
+
+func _check_slope_collision() -> void:
+	var fixture := Node2D.new()
+	fixture.name = "SlopeCollisionTestFixture"
+	root.add_child(fixture)
+
+	var slope_body := StaticBody2D.new()
+	var slope_shape := CollisionPolygon2D.new()
+	slope_shape.polygon = PackedVector2Array([
+		Vector2(-100.0, 50.0),
+		Vector2(100.0, -50.0),
+		Vector2(100.0, 100.0),
+		Vector2(-100.0, 100.0)
+	])
+	slope_body.add_child(slope_shape)
+	fixture.add_child(slope_body)
+
+	var probe := _create_physics_probe(fixture, Vector2(0.0, -80.0), Vector2(0.0, 600.0))
+	if probe == null:
+		fixture.free()
+		return
+
+	for _frame_index in range(PROBE_FRAMES_TO_SIMULATE):
+		await physics_frame
+		if bool(probe.get("observed_slope_floor")):
+			probe.set("commanded_velocity", Vector2.ZERO)
+			break
+
+	if not bool(probe.get("observed_slope_floor")):
+		failures.append("Physics probe did not register a walkable sloped floor.")
+	else:
+		var floor_normal: Vector2 = probe.get("observed_floor_normal")
+		if absf(floor_normal.x) < 0.1 or floor_normal.y >= -0.1:
+			failures.append("Slope collision returned an invalid floor normal: %s." % floor_normal)
+
+	fixture.free()
+	await process_frame
+
+
+func _check_one_way_platform_collision() -> void:
+	var top_result: Dictionary = await _run_one_way_platform_probe(
+		"top-down", Vector2(0.0, -80.0), Vector2(0.0, 500.0), true
+	)
+	var underside_result: Dictionary = await _run_one_way_platform_probe(
+		"underside-up", Vector2(0.0, 80.0), Vector2(0.0, -500.0), false
+	)
+
+	if not bool(top_result.get("floor_contact", false)):
+		failures.append("One-way platform did not support a probe approaching from above.")
+	if bool(underside_result.get("any_contact", false)):
+		failures.append("One-way platform incorrectly blocked a probe approaching from below.")
+	if float(underside_result.get("final_y", 0.0)) >= -20.0:
+		failures.append("Probe did not pass through the one-way platform from below.")
+
+
+func _run_one_way_platform_probe(
+	case_label: String,
+	spawn_position: Vector2,
+	commanded_velocity: Vector2,
+	expect_floor: bool
+) -> Dictionary:
+	var fixture := Node2D.new()
+	fixture.name = "OneWayPlatformTestFixture_%s" % case_label
+	root.add_child(fixture)
+
+	var platform := StaticBody2D.new()
+	var platform_shape := CollisionShape2D.new()
+	var platform_rectangle := RectangleShape2D.new()
+	platform_rectangle.size = Vector2(200.0, 10.0)
+	platform_shape.shape = platform_rectangle
+	platform_shape.one_way_collision = true
+	platform_shape.one_way_collision_margin = 1.0
+	platform.add_child(platform_shape)
+	fixture.add_child(platform)
+
+	var probe := _create_physics_probe(fixture, spawn_position, commanded_velocity)
+	if probe == null:
+		fixture.free()
+		return {"floor_contact": false, "any_contact": false, "final_y": spawn_position.y}
+
+	for _frame_index in range(PROBE_FRAMES_TO_SIMULATE):
+		await physics_frame
+		if expect_floor and bool(probe.get("observed_floor")):
+			probe.set("commanded_velocity", Vector2.ZERO)
+			break
+
+	var result := {
+		"floor_contact": bool(probe.get("observed_floor")),
+		"any_contact": (
+			bool(probe.get("observed_floor")) or
+			bool(probe.get("observed_wall")) or
+			bool(probe.get("observed_ceiling"))
+		),
+		"final_y": probe.global_position.y
+	}
+	fixture.free()
+	await process_frame
+	return result
+
+
+func _check_moving_platform_carry() -> void:
+	var fixture := Node2D.new()
+	fixture.name = "MovingPlatformTestFixture"
+	root.add_child(fixture)
+
+	var platform := AnimatableBody2D.new()
+	platform.sync_to_physics = true
+	platform.position = Vector2(0.0, 100.0)
+	var platform_shape := CollisionShape2D.new()
+	var platform_rectangle := RectangleShape2D.new()
+	platform_rectangle.size = Vector2(200.0, 20.0)
+	platform_shape.shape = platform_rectangle
+	platform.add_child(platform_shape)
+	fixture.add_child(platform)
+
+	var probe := _create_physics_probe(fixture, Vector2(0.0, 75.0), Vector2(0.0, 120.0))
+	if probe == null:
+		fixture.free()
+		return
+
+	var grounded := false
+	for _frame_index in range(20):
+		await physics_frame
+		if probe.is_on_floor():
+			grounded = true
+			probe.set("commanded_velocity", Vector2.ZERO)
+			break
+
+	if not grounded:
+		failures.append("Probe did not establish floor contact on the moving platform.")
+	else:
+		var starting_probe_x := probe.global_position.x
+		for _step in range(12):
+			platform.position.x += 4.0
+			await physics_frame
+
+		var carried_distance := probe.global_position.x - starting_probe_x
+		if carried_distance < 24.0:
+			failures.append(
+				"Moving platform did not carry its grounded probe far enough (carried %.2f px)." %
+				carried_distance
+			)
+
+	fixture.free()
+	await process_frame
+
+
+func _check_high_speed_collision() -> void:
+	var fixture := Node2D.new()
+	fixture.name = "HighSpeedCollisionTestFixture"
+	root.add_child(fixture)
+
+	var wall := StaticBody2D.new()
+	wall.position = Vector2(100.0, 0.0)
+	var wall_shape := CollisionShape2D.new()
+	var wall_rectangle := RectangleShape2D.new()
+	wall_rectangle.size = Vector2(4.0, 200.0)
+	wall_shape.shape = wall_rectangle
+	wall.add_child(wall_shape)
+	fixture.add_child(wall)
+
+	var probe := _create_physics_probe(fixture, Vector2.ZERO, Vector2(6000.0, 0.0))
+	if probe == null:
+		fixture.free()
+		return
+
+	for _frame_index in range(3):
+		await physics_frame
+
+	var wall_contact := bool(probe.get("observed_wall"))
+	var probe_right := probe.global_position.x + PROBE_SIZE.x * 0.5
+	if not wall_contact:
+		failures.append("High-speed probe tunneled through the thin wall without registering contact.")
+	if probe_right > 99.0:
+		failures.append("High-speed probe penetrated the thin wall (right edge %.2f px)." % probe_right)
+
+	fixture.free()
+	await process_frame
+
+
+func _create_physics_probe(
+	fixture: Node2D,
+	spawn_position: Vector2,
+	commanded_velocity: Vector2
+) -> CharacterBody2D:
+	var probe_script := load("res://tests/physics_probe.gd") as Script
+	if probe_script == null:
+		failures.append("Physics probe script could not be loaded for an extended physics regression.")
+		return null
+
+	var probe := CharacterBody2D.new()
+	probe.set_script(probe_script)
+	probe.position = spawn_position
+	probe.set("commanded_velocity", commanded_velocity)
+
+	var probe_shape := CollisionShape2D.new()
+	var probe_rectangle := RectangleShape2D.new()
+	probe_rectangle.size = PROBE_SIZE
+	probe_shape.shape = probe_rectangle
+	probe.add_child(probe_shape)
+	fixture.add_child(probe)
+	return probe

@@ -35,7 +35,7 @@ Run the menu boot, settings-persistence and display regression test:
 godot --headless --path . --verbose --script res://tests/boot_smoke_test.gd
 ```
 
-The physics smoke test checks required scene loading, gameplay player landing, and solid floor, wall, and ceiling collision probes. It also instantiates the real `Scene/player.tscn` in an isolated floor fixture and checks:
+The physics smoke test checks required scene loading, gameplay player landing, solid floor, wall, and ceiling probes, plus a concave floor-wall corner fixture. The test-only `physics_probe.gd` accumulates floor/wall/ceiling contact flags across physics ticks and records the first physics tick for each contact. The corner fixture tests diagonal approaches in both floor-first and wall-first order, asserts that the intended surface is contacted on an earlier tick, and checks that both surfaces are contacted without more than 1 pixel of penetration. It also instantiates the real `Scene/player.tscn` in an isolated floor fixture and checks:
 
 - Horizontal acceleration against the configured movement rate.
 - Horizontal friction after releasing right movement.
@@ -45,7 +45,7 @@ The physics smoke test checks required scene loading, gameplay player landing, a
 
 The real gameplay scene is also checked for a collision-layer contract: every enabled `StaticBody2D` platform must have a non-zero collision layer with at least one bit included in the player's `collision_mask`. The assertion uses bitwise overlap rather than assuming a specific layer number. This covers the current static platforms only; it does not claim coverage for hazards, one-way platforms, moving platforms, or future interactables.
 
-These are regression checks for the current controller, not a final movement-feel approval. Slopes, one-way platforms, moving platforms, hazards, high-speed gameplay movement, corners, and respawn overlap remain untested.
+These are regression checks for the current controller, not a final movement-feel approval. The corner assertions verify the expected order using the first physics tick on which each contact is observed. Both contacts must occur on distinct ticks in the expected order; simultaneous first contact fails the order-specific regression. Slopes, one-way platforms, moving platforms, hazards, high-speed gameplay movement, and respawn overlap remain untested.
 
 ## Settings persistence diagnostics
 
@@ -88,7 +88,7 @@ Record the operating system, display setup, Godot version, and observed result i
 
 - Enable **Debug → Visible Collision Shapes** in the running editor/game.
 - Compare the player sprite with its CollisionShape2D.
-- Reproduce floor, wall, and ceiling contact using the existing smoke test before changing movement or collision geometry.
+- Reproduce floor, wall, ceiling, and both floor-first/wall-first concave corner approaches using the existing smoke test before changing movement or collision geometry.
 - Add a deterministic regression case whenever a physics defect is fixed.
 - Record scenarios not exercised by automation as unverified.
 
@@ -192,3 +192,44 @@ The test is also part of .github/workflows/godot-validation.yml. After freeing i
 
 
 Godot 4.7.2 run [45344414253](https://github.com/Legioniz/LatchPoint/actions/runs/45344414253) passed the responsive layout test and all existing validation steps. The verbose log records the layout test's shared audio shutdown on the Dummy driver at 44,100 Hz (initial next-mix estimate 0.0127 s; observed reset after 2 process frames), with no retained MP3/ObjectDB/StringName diagnostics or Godot errors/warnings. The inherited actions/checkout@v4 Node.js 20 deprecation warning remains tracked by PR #11.
+
+
+## Integrated floor-wall corner regression
+
+The responsive-menu integration branch retains the existing menu, focus, gamepad, settings and audio checks while adding test-only floor-wall corner coverage:
+
+- The physics probe records whether floor, wall and ceiling contacts occurred at any point during its run.
+- A concave corner fixture uses two orthogonal rectangle shapes on one StaticBody2D.
+- The test drives the probe diagonally from both floor-first and wall-first starting positions.
+- The probe records the first physics tick for floor and wall contact; each case asserts that its named surface is contacted on an earlier tick than the other surface.
+- Both contacts must be observed in each run, and the final probe bounds must remain outside both surfaces within a 1-pixel tolerance.
+- Simultaneous first contact fails the order-specific regression because it cannot establish the intended approach order.
+
+Godot 4.7.2 run [51217839764](https://github.com/Legioniz/LatchPoint/actions/runs/51217839764) passed resource import, all tracked-GDScript parsing, physics/scene smoke, boot/settings/gamepad smoke, and responsive-menu layout validation. All three smoke-test processes observed a Dummy-driver mix reset at 44,100 Hz: physics after 13 process frames, boot after 8, and menu layout after 4. The complete verbose log contained no retained ObjectDB/MP3/AudioStreamPlaybackMP3/StringName diagnostics and no Godot ERROR/WARNING lines after any process. The inherited actions/checkout@v4 Node.js 20 deprecation warning remains non-fatal and is tracked separately by PR #11.
+
+Local Godot execution was unavailable in this environment. Native desktop resizing, physical controller behavior, touch interaction, visible collision-shape review and performance profiling were not performed.
+
+
+### First-contact order assertion — final validation
+
+The probe now records the first physics tick on which floor, wall and ceiling contacts are classified. The floor-first fixture requires the floor tick to be strictly earlier than the wall tick; the wall-first fixture requires the reverse. Equal first-contact ticks fail the test.
+
+Godot 4.7.2 run [51218645713](https://github.com/Legioniz/LatchPoint/actions/runs/51218645713) passed resource import, all GDScript parsing, physics/scene smoke (including the strict first-contact-order assertions), boot/settings/gamepad smoke, and responsive-menu layout validation at 320x480, 640x360 and 1280x720. The physics, boot and menu-layout processes each completed audio shutdown verification; the full verbose log contained no retained ObjectDB/MP3/StringName diagnostics or Godot ERROR/WARNING lines. The existing non-fatal checkout action Node.js 20 deprecation warning remains.
+
+
+## Extended deterministic physics regressions
+
+The physics smoke test now includes isolated fixtures for:
+
+- **Slope:** a convex polygon ramp must be classified as a floor, and the returned floor normal must be non-vertical while still pointing upward.
+- **One-way platform:** a probe falling from above must land; a probe moving upward from below must pass through without floor, wall or ceiling contact.
+- **Moving platform:** an AnimatableBody2D with physics synchronization must carry a grounded probe when translated horizontally.
+- **High-speed wall impact:** a probe moving at 6,000 px/s must register contact with a 4-pixel-thick wall and remain outside its collision boundary.
+
+Run the complete physics suite with:
+
+```sh
+godot --headless --path . --verbose --script res://tests/physics_smoke_test.gd
+```
+
+These are deterministic test fixtures, not production mechanics. They do not change the player controller, platform scenes or collision configuration. They do not cover every slope angle, moving-platform rotation, platform reversal, one-way edge cases, arbitrary frame rates, or all high-speed diagonal trajectories. Manual visible-collision-shape inspection remains necessary.
