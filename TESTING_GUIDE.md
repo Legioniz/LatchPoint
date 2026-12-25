@@ -145,3 +145,43 @@ godot --headless --path . --verbose --script res://tests/boot_smoke_test.gd
 Godot 4.7.2 run [44880365084](https://github.com/Legioniz/LatchPoint/actions/runs/44880365084) passed these assertions on the original feature head. The current integrated main-based branch must rerun the updated workflow before this slice is considered verified.
 
 The test simulates keyboard events; it does not prove physical gamepad behavior, mouse usability, visible focus styles or native desktop UI presentation. Verify those manually on supported platforms.
+
+
+## Gamepad menu navigation regression
+
+The boot smoke test uses synthetic Joypad button events to verify:
+
+- Joypad A is present on built-in `ui_accept` for all devices.
+- Joypad B is present on built-in `ui_cancel` for all devices.
+- Existing Space and Escape keyboard bindings remain available; global A/B bindings are not duplicated.
+- D-pad navigation follows the focus order on main, options and pause menus.
+- Disabled Load Game remains disabled and non-focusable.
+- Joypad B opens/closes Pause; Joypad A activates the focused Resume button.
+
+Run with:
+
+```sh
+godot --headless --path . --verbose --script res://tests/boot_smoke_test.gd
+```
+
+The project-level Input Map defines controller defaults before scene focus is established. Synthetic events verify InputMap and Control behavior, not physical controller hardware, SDL mappings, analog dead zones or button labelling. Verify those on supported target controllers before declaring controller UX complete. Historical PR branch run [44997848266](https://github.com/Legioniz/LatchPoint/actions/runs/44997848266) passed this suite; current main-based CI is required after integration.
+
+
+## Gamepad UI action routing
+
+`UIInput.gd` forwards standardized Joypad A/B button events into Godot's existing `ui_accept` and `ui_cancel` action stream using `InputEventAction`. It does not mutate the built-in InputMap. The autoload remains active while paused so Joypad B can resume/cancel. The boot test uses synthetic joypad events to verify the path; physical controller and SDL mapping tests remain manual.
+
+
+## Scene-local gamepad action routing
+
+The menu and gameplay roots include `UIInputRouter.gd`, which translates physical Joypad A/B button events into Godot's existing `ui_accept` and `ui_cancel` actions. The router does not modify the built-in InputMap and remains active during pause. The boot smoke test verifies D-pad navigation, A confirmation and B cancel/pause against focused Controls. Synthetic events do not verify physical controller hardware or SDL mappings.
+
+
+## Script-level gamepad action routing
+
+The existing main menu, new/load, options and gameplay root scripts call the shared `UIInputRouter.gd` helper. It translates Joypad A/B into `ui_accept`/`ui_cancel` via `InputEventAction` and does not alter built-in InputMap entries or add Control/Node children. Gameplay input routing remains active while paused. The boot test exercises D-pad navigation, A confirmation and B cancel/pause. Synthetic tests do not replace physical controller/SDL testing.
+
+
+## Menu focus behavior correction
+
+The menu scenes explicitly assign deferred initial focus to Play, New Game and the Music slider. The pause overlay focuses Resume when opened. All visible pause actions use `FOCUS_ALL`; Load Game remains disabled and `FOCUS_NONE`. The boot smoke test asserts these paths, directional neighbors, Escape/Space keyboard actions and synthetic D-pad/A/B gamepad routing.

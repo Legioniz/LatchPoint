@@ -313,3 +313,50 @@ These are alternative patterns, not a feature checklist. The current LatchPoint 
 ### Verification boundary
 - Deterministic headless tests dispatch keyboard events through the viewport and verify focus ownership, navigation, pause entry and resume activation.
 - Headless event simulation does not verify physical gamepad hardware, mouse usability, visible focus styling or native desktop presentation. Those checks remain pending.
+
+
+## 2026-12-25 — Default gamepad confirm/cancel actions
+
+### Official Godot 4.7 — InputEventJoypadButton
+- Source: https://docs.godotengine.org/en/4.7/classes/class_inputeventjoypadbutton.html
+- Use standardized JoyButton identifiers for controller input rather than platform-specific raw button numbers.
+
+### Official Godot 4.7 — Controllers, gamepads and joysticks
+- Source: https://docs.godotengine.org/en/4.7/tutorials/inputs/controllers_gamepads_joysticks.html
+- Keep directional navigation on the built-in `ui_up`/`ui_down` actions. D-pad and left-stick navigation already work through those actions; add only the missing confirm/cancel bindings.
+
+### Godot 4.7-stable InputMap defaults
+- Source: https://github.com/godotengine/godot/blob/4.7-stable/core/input/input_map.cpp
+- The built-in `ui_accept` defaults include Enter, keypad Enter and Space; `ui_cancel` defaults to Escape. The built-in directional actions include keyboard arrows, D-pad and left-stick events.
+- Project decision: declare Joypad A on `ui_accept` and Joypad B on `ui_cancel` in the project-level `[input]` section, preserving Enter/KP Enter/Space and Escape. Loading these defaults at project initialization avoids runtime InputMap mutation that was observed to clear Control focus in the headless boot test. No engine code is copied.
+
+### Verification boundary
+- Synthetic Joypad events verify InputMap and focused-Control behavior. They do not verify physical controller hardware, SDL mappings, analog dead zones or platform-specific button labels.
+
+
+## 2026-12-25 — Route gamepad confirm/cancel without mutating built-in InputMap
+
+- Godot 4.7 InputEvent: https://docs.godotengine.org/en/4.7/tutorials/inputs/inputevent.html
+- Godot's Input singleton can feed an InputEventAction back into the input queue with `Input.parse_input_event()`.
+- Project decision: keep the engine-provided `ui_accept` and `ui_cancel` mappings unchanged. A small autoload translates Joypad A and B button events into the corresponding existing action events, preserving keyboard bindings and avoiding runtime changes to Control focus state.
+- The handler is active while the SceneTree is paused so Joypad B can resume or cancel from pause UI.
+- The boot smoke test verifies that Joypad A/B are not registered as duplicate built-in InputMap entries, D-pad navigation remains on built-in actions, and the synthetic Joypad A/B input activates the intended focused controls.
+- This is controller-input plumbing; no third-party source/assets are copied.
+
+
+## 2026-12-25 — Scene-local gamepad UI action routing
+
+- Godot 4.7 InputEvent: https://docs.godotengine.org/en/4.7/tutorials/inputs/inputevent.html
+- Godot supports dispatching a programmatically constructed `InputEventAction` with `Input.parse_input_event()`.
+- Project decision: each interactive scene root (main menu, new/load, options and gameplay) owns a `UIInputRouter` child. It maps Joypad A/B to existing `ui_accept`/`ui_cancel` action events; it does not modify the built-in InputMap.
+- The router is always-process so Joypad B can resume/cancel while the gameplay tree is paused. This avoids runtime built-in InputMap mutation, which the initial main-based experiment showed could clear focus in the boot test.
+- No third-party code/assets are reused.
+
+
+## 2026-12-25 — Script-level gamepad UI action routing
+
+- Godot 4.7 InputEvent: https://docs.godotengine.org/en/4.7/tutorials/inputs/inputevent.html
+- Godot supports dispatching a programmatically constructed `InputEventAction` with `Input.parse_input_event()`.
+- Project decision: use a shared static helper from each existing scene-root script (main menu, new/load, options and gameplay) to route Joypad A/B to `ui_accept`/`ui_cancel`. Avoid autoloads, additional Control/Node children and mutation of built-in InputMap entries because those earlier approaches regressed automatic GUI focus in the actual headless test.
+- The gameplay root remains input-active while paused so Joypad B can resume/cancel.
+- No third-party code/assets are reused.
