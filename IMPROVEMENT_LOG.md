@@ -246,3 +246,12 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - Keep issue #3 open until the stack reaches main and a main-based run confirms clean shutdown. PR #12 sidecars and PR #13 high-speed probes are not in PR #16.
 - Do not copy the current testing guide into PR #10 yet: its commands describe Settings/audio helper files absent from PR #10's base. Synchronize it after the feature/test stack is reconciled.
 - Main remains unchanged at `097da44e4ad3fb2a3f1e762034855ef46cffdac4`; its branch listing reports `protected=false`. No settings were changed.
+
+
+## 2026-12-25 — Repair retained MP3 import sidecar paths
+
+- Corrected `Tung.mp3.import`, `maj.mp3.import` and `yi.mp3.import` to reference their actual root-level source files; retained the binary assets, import settings, destination names and UIDs unchanged.
+- Added an audio-sidecar regression check to `tests/physics_smoke_test.gd`. It loads each ConfigFile, asserts the exact source path and checks that the source asset exists.
+- The provenance/license status of these three files remains unknown. No audio was copied, modified, deleted or reclassified.
+- Historical Godot 4.7.2 run [43687853467](https://github.com/Legioniz/LatchPoint/actions/runs/43687853467) passed import, parse, physics/scene and boot steps, but both smoke processes still emitted the known ObjectDB/MP3 retention diagnostics. This change is an import-path repair, not an audio-shutdown fix; issue #3 remains open.
+- No local Godot runtime or manual audio playback was available in this environment.
