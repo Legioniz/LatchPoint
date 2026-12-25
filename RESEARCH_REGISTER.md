@@ -292,3 +292,24 @@ These are alternative patterns, not a feature checklist. The current LatchPoint 
 - The shared test-only helper observes a reset in `AudioServer.get_time_since_last_mix()` after AudioStreamPlayer shutdown, with a bounded frame wait and two additional process frames for deferred cleanup.
 - The helper is run independently in physics and boot smoke-test processes. It checks playback/stream state, but a mix-age reset is a synchronization observation rather than a direct reference-count assertion. Full process logs must still be inspected for ObjectDB/resource/MP3/StringName diagnostics.
 - This combined integration uses headless Godot 4.7.2's Dummy audio driver; native desktop playback remains unverified.
+
+
+## 2026-12-25 — Keyboard/controller focus and menu navigation
+
+### Official Godot 4.7 — Keyboard/Controller Navigation and Focus
+- Source: https://docs.godotengine.org/en/4.7/tutorials/ui/gui_navigation.html
+- Built-in `ui_up`, `ui_down` and focus-navigation actions drive Control navigation. Initial focus can be assigned with `Control.grab_focus()`; defer it until the control is in the SceneTree. Explicit focus neighbors make directional order deterministic.
+- Project decision: assign deferred initial focus to Play, New Game and the Music slider; use explicit vertical paths for visible control sequences; keep disabled Load Game non-focusable. The pause overlay focuses Resume and releases focus on close.
+
+### Official Godot 4.7 — Control
+- Source: https://docs.godotengine.org/en/4.7/classes/class_control.html
+- A Control can receive keyboard/controller focus only when its focus mode allows it. `FOCUS_ALL` enables keyboard/controller focus; `FOCUS_NONE` excludes the control.
+- Project decision: pause menu controls use `FOCUS_ALL`; the unavailable Load Game control remains `FOCUS_NONE`.
+
+### Open-source reference — Godot Demo Projects UI Accessibility
+- Source: https://github.com/godotengine/godot-demo-projects/tree/master/gui/accessibility
+- The repository's `LICENSE.md` declares MIT. This sample was inspected as an architectural reference only; no source code, scenes, text, icons, fonts or assets were copied.
+
+### Verification boundary
+- Deterministic headless tests dispatch keyboard events through the viewport and verify focus ownership, navigation, pause entry and resume activation.
+- Headless event simulation does not verify physical gamepad hardware, mouse usability, visible focus styling or native desktop presentation. Those checks remain pending.

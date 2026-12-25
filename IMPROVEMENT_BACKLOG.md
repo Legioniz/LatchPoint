@@ -15,7 +15,7 @@ Items are not promises to implement immediately. Re-score them after inspecting 
 - [ ] **Audit all interactive collision geometry.** Goal: verify sprite/collision alignment and document layers/masks for players, platforms, hazards and interactables. Acceptance: visible collision-shape playtest and automated checks.
 - [x] **Make options fully persistent.** Master/Music/SFX levels and fullscreen preference persist in validated `user://settings.cfg`; writes are debounced and pending changes flush on exit. Godot 4.7.2 settings regression checks passed on PR #6. Native desktop restart/window verification remains manual; gameplay save/load is separate.
 
-- [ ] **Finish pause and menu UX.** Goal: responsive layout, keyboard/gamepad focus, consistent transitions and meaningful disabled states. Acceptance: every control works or clearly explains why unavailable.
+- [ ] **Finish pause and menu UX.** Goal: responsive layout, keyboard/gamepad focus, consistent transitions and meaningful disabled states. Acceptance: every control works or clearly explains why unavailable. Keyboard focus and explicit vertical traversal are integrated and headless-tested; responsive layout and physical gamepad verification remain open.
 
 ## P2 — Game systems (dependent on core-loop decision)
 
@@ -73,3 +73,12 @@ These downstream items are implemented and tested on their respective open branc
 - [x] Static-platform collision-layer/player-mask assertion integrated through PR #7.
 - [x] Shared AudioServer mix-cycle shutdown verification integrated for both independent smoke-test processes through PR #14 and PR #16. Keep issue #3 open until a fresh main-based run confirms clean full logs.
 - [x] Audio import sidecar source paths and file existence are checked in the physics smoke test; the three additional MP3 files remain subject to provenance confirmation.
+
+
+## 2026-12-25 — Menu keyboard-focus slice integrated
+
+- [x] Main, New/Load, Options and Pause menus set usable deferred initial focus.
+- [x] Explicit vertical focus-neighbor paths follow visible menu order. Pause-menu actions are focusable, and Resume receives focus whenever pause opens.
+- [x] Disabled Load Game remains non-focusable.
+- [x] Boot smoke tests dispatch keyboard input through the viewport and assert focus, navigation, Escape pause entry and Space-to-resume behavior.
+- [ ] Physical gamepad input, responsive layouts and native visual focus styling remain separate acceptance checks.

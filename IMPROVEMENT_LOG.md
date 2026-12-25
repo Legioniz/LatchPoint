@@ -278,3 +278,17 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - Integrated PR #12's audio-import sidecar regression into the expanded physics test. It validates exact source paths and file existence for all four retained MP3 sidecars.
 - Historical Godot 4.7.2 runs [44689799965](https://github.com/Legioniz/LatchPoint/actions/runs/44689799965) and [51221170313](https://github.com/Legioniz/LatchPoint/actions/runs/51221170313) showed clean shutdown diagnostics on downstream branch heads, with the latter additionally covering the interaction process and layout suite. This current main-based merge commit still requires a fresh integrated CI run before Issue #3 can be closed.
 - The three secondary MP3 files' source/licensing remains unverified; the sidecar correction does not resolve provenance. No audio binary was changed or copied.
+
+
+## 2026-12-25 — Restore keyboard/controller focus across existing menus
+
+**Objective:** complete the keyboard-focus portion of the existing menu UX backlog while preserving menu scene composition and gameplay behavior.
+
+- Added deferred initial focus to Play, New Game and the Options Music slider.
+- Added explicit vertical focus neighbors to the main, options and pause menus. Pause actions now use `FOCUS_ALL`; Resume is focused when the pause overlay opens and focus is released when it closes.
+- Kept Load Game disabled and non-focusable.
+- Expanded the boot smoke test to dispatch keyboard events through the viewport and assert focus ownership, up/down traversal, disabled Load exclusion, Escape pause entry and Space activation of Resume.
+- Original branch run [44880365084](https://github.com/Legioniz/LatchPoint/actions/runs/44880365084) passed focus, import, parse, physics and settings checks on the pre-integration head. The current main-based branch is undergoing fresh validation.
+- Physical keyboard/gamepad, mouse and visual focus checks remain outstanding; no gameplay rule or physics behavior was changed.
+
+**PR:** [#17](https://github.com/Legioniz/LatchPoint/pull/17).

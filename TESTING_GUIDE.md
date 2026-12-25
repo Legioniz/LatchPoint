@@ -123,3 +123,25 @@ The integration branch combines the settings lifecycle regression with the share
 - The settings test continues to use and remove only its isolated `user://latchpoint_settings_smoke_test.cfg` file.
 
 Godot 4.7.2 run [44689407205](https://github.com/Legioniz/LatchPoint/actions/runs/44689407205) verified the combined branch: physics observed a Dummy-driver mix reset after 7 process frames and boot after 9 frames, both at 44,100 Hz. The full verbose log contained no retained ObjectDB/MP3/StringName diagnostics after either process. Issue [#3](https://github.com/Legioniz/LatchPoint/issues/3) remains open until the dependent stack reaches the default branch. Do not suppress retention diagnostics.
+
+
+## Menu keyboard/controller focus regression
+
+The boot smoke test dispatches keyboard events through the viewport and checks:
+
+- Main menu starts on Play and follows Play → Settings → Quit with Up/Down.
+- New/Load menu starts on New Game; disabled Load Game stays disabled and cannot receive focus.
+- Options starts on the Music slider and follows Music → Fullscreen → Return.
+- Escape opens Pause and focuses Resume.
+- Pause navigation follows Resume → Return To Menu → Quit.
+- Space activates Resume, hides the pause overlay and unpauses the SceneTree.
+
+Run with:
+
+```sh
+godot --headless --path . --verbose --script res://tests/boot_smoke_test.gd
+```
+
+Godot 4.7.2 run [44880365084](https://github.com/Legioniz/LatchPoint/actions/runs/44880365084) passed these assertions on the original feature head. The current integrated main-based branch must rerun the updated workflow before this slice is considered verified.
+
+The test simulates keyboard events; it does not prove physical gamepad behavior, mouse usability, visible focus styles or native desktop UI presentation. Verify those manually on supported platforms.
