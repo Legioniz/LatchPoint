@@ -64,3 +64,9 @@ These downstream items are implemented and tested on their respective open branc
 - **Integration limitation:** PR #16 is still a draft stacked on PR #14; its head compares to main as 96 commits ahead and 9 behind. It does not include PR #11's pinned Node 24 workflow, PR #12's remaining sidecar corrections or PR #13's high-speed collision probes. The workflow still emits the Node.js 20 deprecation notice for `actions/checkout@v4`. Issue #3 remains open until the stack reaches main and a main-based validation run is clean.
 - **Current repository access finding:** GitHub reports the repository as public and the branch listing explicitly reports `main.protected=false`. No repository settings were changed. Owner confirmation is still required for visibility and branch-protection policy.
 - **P0 remains:** the player promise, definitive core loop, win/fail states and design pillars are not approved. Do not add unrelated gameplay systems.
+
+
+## P2 — Asset provenance and import hygiene
+
+- [ ] **Confirm source and license of retained audio assets.** Repository history does not identify the source or license of `Tung.mp3`, `maj.mp3` and `yi.mp3`. Preserve the files until the owner confirms intended use and permission.
+- [x] Corrected the three remaining MP3 import sidecars so each `deps/source_file` points to its root-level MP3. A deterministic smoke-test assertion validates all four sidecar paths and source-file existence.

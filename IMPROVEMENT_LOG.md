@@ -258,3 +258,12 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - The original PR branch run [43570241492](https://github.com/Legioniz/LatchPoint/actions/runs/43570241492) passed its Godot tests without a Node 20 deprecation warning, but it predated the later settings, gamepad, responsive-layout, physics-stack and interaction changes.
 - **Current integration evidence:** pending a fresh Godot 4.7.2 workflow run from the updated main-based feature stack. The workflow will be expanded to include all shipping interaction/layout smoke tests before final acceptance.
 - No third-party code, gameplay logic, scenes, project settings or assets were copied/changed by this workflow update. The upstream actions are MIT-licensed; no action source is vendored into the game.
+
+
+## 2026-12-25 — Repair retained MP3 import sidecar paths
+
+- Corrected `Tung.mp3.import`, `maj.mp3.import` and `yi.mp3.import` to reference their actual root-level source files; retained the binary assets, import settings, destination names and UIDs unchanged.
+- Added an audio-sidecar regression check to `tests/physics_smoke_test.gd`. It loads each ConfigFile, asserts the exact source path and checks that the source asset exists.
+- The provenance/license status of these three files remains unknown. No audio was copied, modified, deleted or reclassified.
+- Historical Godot 4.7.2 run [43687853467](https://github.com/Legioniz/LatchPoint/actions/runs/43687853467) passed import, parse, physics/scene and boot steps, but both smoke processes still emitted the known ObjectDB/MP3 retention diagnostics. This change is an import-path repair, not an audio-shutdown fix; issue #3 remains open.
+- No local Godot runtime or manual audio playback was available in this environment.
