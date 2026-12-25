@@ -180,3 +180,8 @@ The menu and gameplay roots include `UIInputRouter.gd`, which translates physica
 ## Script-level gamepad action routing
 
 The existing main menu, new/load, options and gameplay root scripts call the shared `UIInputRouter.gd` helper. It translates Joypad A/B into `ui_accept`/`ui_cancel` via `InputEventAction` and does not alter built-in InputMap entries or add Control/Node children. Gameplay input routing remains active while paused. The boot test exercises D-pad navigation, A confirmation and B cancel/pause. Synthetic tests do not replace physical controller/SDL testing.
+
+
+## Menu focus behavior correction
+
+The menu scenes explicitly assign deferred initial focus to Play, New Game and the Music slider. The pause overlay focuses Resume when opened. All visible pause actions use `FOCUS_ALL`; Load Game remains disabled and `FOCUS_NONE`. The boot smoke test asserts these paths, directional neighbors, Escape/Space keyboard actions and synthetic D-pad/A/B gamepad routing.

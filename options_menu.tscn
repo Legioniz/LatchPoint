@@ -72,6 +72,8 @@ theme_override_styles/grabber_area_highlight = SubResource("StyleBoxLine_3fq0w")
 max_value = 1.0
 step = 0.02
 value = 1.0
+focus_mode = 2
+focus_neighbor_bottom = NodePath("../Resolution")
 script = ExtResource("2_t1lix")
 
 [node name="Button" type="Button" parent="." unique_id=1987841845]
@@ -80,6 +82,8 @@ offset_left = 391.0
 offset_top = 437.0
 offset_right = 781.0
 offset_bottom = 572.0
+focus_mode = 2
+focus_neighbor_top = NodePath("../Resolution")
 text = "Return"
 
 [node name="Resolution" type="CheckButton" parent="." unique_id=1921789388]
@@ -88,6 +92,9 @@ offset_left = 391.0
 offset_top = 322.0
 offset_right = 735.0
 offset_bottom = 402.0
+focus_mode = 2
+focus_neighbor_top = NodePath("../HSlider")
+focus_neighbor_bottom = NodePath("../Button")
 text = "Fullscreen"
 script = ExtResource("4_6bffs")
 

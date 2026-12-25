@@ -1,5 +1,11 @@
 extends Control
 
+@onready var music_slider: HSlider = $HSlider
+
+
+func _ready() -> void:
+	music_slider.grab_focus.call_deferred()
+
 func _on_button_pressed() -> void:
 	var focused_node = get_viewport().gui_get_focus_owner()
 	if focused_node:

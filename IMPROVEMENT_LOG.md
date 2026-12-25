@@ -303,3 +303,14 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - Physical controller/SDL mapping and platform-specific button labelling remain manual checks. No gameplay movement bindings or gameplay behavior changed.
 
 **PR:** [#18](https://github.com/Legioniz/LatchPoint/pull/18).
+
+
+## 2026-12-25 — Complete menu initial-focus and pause focus behavior
+
+- Set explicit deferred initial focus on Play, New Game and the Music slider. This avoids relying on implicit first-Control focus when scenes are loaded from the menu flow.
+- Set explicit vertical focus neighbors and focus mode for Play/Settings/Quit, New Game, Music, Fullscreen and Return. Load Game remains disabled and `FOCUS_NONE`.
+- Updated the pause overlay to focus Resume when opening, retain vertical navigation, and release pause focus when it closes. The Resume/Return/Quit controls now use `FOCUS_ALL`.
+- Kept the gamepad router as a static helper called from existing root scripts; no extra controls/nodes or global InputMap mutations were added.
+- Current main-based CI run is pending after the focus behavior correction; the strict boot test remains unchanged and covers keyboard plus synthetic D-pad/A/B.
+
+**PR:** [#18](https://github.com/Legioniz/LatchPoint/pull/18).
