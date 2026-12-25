@@ -268,3 +268,13 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - Expanded the boot smoke test for first-run defaults, round-trip persistence, invalid-value recovery, Audio/Settings synchronization and window-decoration restoration. Expanded the physics smoke test with real-player acceleration, friction, grounded-jump, gravity and airborne-jump rejection assertions.
 - Historical Godot 4.7.2 CI run [42775181753](https://github.com/Legioniz/LatchPoint/actions/runs/42775181753) passed import, tracked-GDScript parsing, physics and boot/settings checks. Its old test shutdown path still emitted the then-open MP3/ObjectDB warning; the later shared audio verifier is integrated downstream in PR #16.
 - Local Godot execution and desktop restart/fullscreen/audio verification were not performed in this environment. The settings feature does not implement gameplay saves.
+
+
+## 2026-12-25 — Integrated settings, physics-layer and audio shutdown regressions
+
+- Integrated PR #7's actual-gameplay-scene assertion that every enabled static platform exposes a non-zero collision layer overlapping the player mask.
+- Integrated PR #14's shared test-only audio shutdown verifier. Both independent physics and boot processes stop/clear the AudioStreamPlayer, observe an AudioServer mix-age reset within a bounded 120 process frames, then allow deferred cleanup. This is a harness lifecycle check; it does not alter production audio ownership.
+- Integrated PR #15's debounced Settings exit-tree flush regression through PR #16: the test proves writes are pending, the file is not written before the debounce interval, exit-tree cleanup flushes the latest value, and reload restores it.
+- Integrated PR #12's audio-import sidecar regression into the expanded physics test. It validates exact source paths and file existence for all four retained MP3 sidecars.
+- Historical Godot 4.7.2 runs [44689799965](https://github.com/Legioniz/LatchPoint/actions/runs/44689799965) and [51221170313](https://github.com/Legioniz/LatchPoint/actions/runs/51221170313) showed clean shutdown diagnostics on downstream branch heads, with the latter additionally covering the interaction process and layout suite. This current main-based merge commit still requires a fresh integrated CI run before Issue #3 can be closed.
+- The three secondary MP3 files' source/licensing remains unverified; the sidecar correction does not resolve provenance. No audio binary was changed or copied.

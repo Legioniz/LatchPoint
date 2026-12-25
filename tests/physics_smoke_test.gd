@@ -9,6 +9,14 @@ const REQUIRED_SCENES: Array[String] = [
 	"res://Scene/main.tscn"
 ]
 
+const AUDIO_IMPORT_SOURCES := {
+	"res://Tung.mp3.import": "res://Tung.mp3",
+	"res://maj.mp3.import": "res://maj.mp3",
+	"res://yi.mp3.import": "res://yi.mp3",
+	"res://Project_bullshit.mp3.import": "res://Project_bullshit.mp3"
+}
+
+
 const PHYSICS_FRAMES_TO_SIMULATE := 120
 const PROBE_FRAMES_TO_SIMULATE := 30
 const PROBE_SIZE := Vector2(20.0, 20.0)
@@ -17,6 +25,7 @@ const MOVEMENT_TEST_FLOOR_WIDTH := 1200.0
 const ACCELERATION_TEST_FRAMES := 5
 const FRICTION_TEST_FRAMES := 3
 const MOVEMENT_ASSERTION_TOLERANCE := 1.0
+const AUDIO_SHUTDOWN_VERIFIER := preload("res://tests/audio_shutdown_verifier.gd")
 
 
 class PhysicsFrameWaiter:
@@ -48,6 +57,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_check_required_scenes()
 	_check_music_asset()
+	_check_audio_import_sources()
 	await _check_gameplay_physics()
 	await _check_player_movement()
 	await _check_solid_collision_directions()
@@ -55,8 +65,9 @@ func _run() -> void:
 
 	if failures.is_empty():
 		print(
-			"LatchPoint tests passed: scenes loaded; player landed; acceleration, friction, " +
-			"grounded jump and airborne jump rejection held; floor, wall and ceiling collisions held."
+			"LatchPoint tests passed: scenes loaded; player landed; movement regressions held; " +
+			"platform collision layers matched the player mask; audio import sources validated; floor, wall and ceiling collisions held; " +
+			"audio shutdown observed a completed mix cycle."
 		)
 		quit(0)
 		return
@@ -69,12 +80,19 @@ func _run() -> void:
 
 
 func _shutdown_audio_before_exit() -> void:
-	var audio_manager := root.get_node_or_null("Audio")
-	if audio_manager != null and audio_manager.has_method("shutdown_audio"):
-		audio_manager.call("shutdown_audio")
+	var verifier = AUDIO_SHUTDOWN_VERIFIER.new()
+	var result: Dictionary = await verifier.shutdown_and_wait(
+		self,
+		root.get_node_or_null("Audio"),
+		true,
+		"Physics"
+	)
 
-	await process_frame
-	await process_frame
+	for failure in result["errors"]:
+		failures.append(String(failure))
+
+	if int(result["frames_waited"]) >= 0:
+		print("Audio shutdown diagnostic passed: %s" % String(result["diagnostic"]))
 
 
 func _check_required_scenes() -> void:
@@ -94,6 +112,32 @@ func _check_required_scenes() -> void:
 func _check_music_asset() -> void:
 	if not ResourceLoader.exists("res://Project_bullshit.mp3"):
 		failures.append("Configured music file is missing: res://Project_bullshit.mp3")
+
+
+func _check_audio_import_sources() -> void:
+	for sidecar_path in AUDIO_IMPORT_SOURCES:
+		var config := ConfigFile.new()
+		var load_error := config.load(sidecar_path)
+		if load_error != OK:
+			failures.append(
+				"Could not load audio import sidecar '%s' (error %d)." %
+				[sidecar_path, load_error]
+			)
+			continue
+
+		var expected_source_path: String = AUDIO_IMPORT_SOURCES[sidecar_path]
+		var source_path := str(config.get_value("deps", "source_file", ""))
+		if source_path != expected_source_path:
+			failures.append(
+				"Audio import sidecar '%s' points to '%s'; expected '%s'." %
+				[sidecar_path, source_path, expected_source_path]
+			)
+
+		if not FileAccess.file_exists(expected_source_path):
+			failures.append(
+				"Audio source file referenced by '%s' is missing: '%s'." %
+				[sidecar_path, expected_source_path]
+			)
 
 
 func _check_gameplay_physics() -> void:
@@ -131,8 +175,19 @@ func _check_gameplay_physics() -> void:
 		if body == null:
 			continue
 		var shape_node := body.get_node_or_null("CollisionShape2D") as CollisionShape2D
-		if shape_node != null and shape_node.shape != null and not shape_node.disabled:
-			valid_platform_shapes += 1
+		if shape_node == null or shape_node.shape == null or shape_node.disabled:
+			continue
+
+		valid_platform_shapes += 1
+		if body.collision_layer <= 0:
+			failures.append(
+				"Platform '%s' has no collision layer; the player cannot detect it." % body.name
+			)
+		elif (player.collision_mask & body.collision_layer) == 0:
+			failures.append(
+				"Player collision mask (%d) does not include platform '%s' layer (%d)." %
+				[player.collision_mask, body.name, body.collision_layer]
+			)
 
 	if valid_platform_shapes == 0:
 		failures.append("Gameplay scene has no enabled StaticBody2D collision shapes.")
