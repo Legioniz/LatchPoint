@@ -127,61 +127,68 @@ Godot 4.7.2 run [44689407205](https://github.com/Legioniz/LatchPoint/actions/run
 
 ## Menu keyboard/controller focus regression
 
-The boot smoke test dispatches keyboard events through the viewport and checks:
+The boot smoke test now dispatches keyboard events through the viewport and checks the existing menu flow:
 
 - Main menu starts on Play and follows Play → Settings → Quit with Up/Down.
-- New/Load menu starts on New Game; disabled Load Game stays disabled and cannot receive focus.
+- New/load menu starts on New Game; disabled Load Game remains disabled and cannot receive focus.
 - Options starts on the Music slider and follows Music → Fullscreen → Return.
-- Escape opens Pause and focuses Resume.
+- Escape opens the pause menu and focuses Resume.
 - Pause navigation follows Resume → Return To Menu → Quit.
-- Space activates Resume, hides the pause overlay and unpauses the SceneTree.
+- Space activates the focused Resume control, hides the pause menu and unpauses the SceneTree.
 
-Run with:
+The test uses the built-in Godot UI actions mapped from arrow keys, Escape and Space. The corresponding built-in actions also support controller navigation when a gamepad is connected, but this CI test simulates keyboard events only.
+
+Run with the existing boot smoke command:
 
 ```sh
 godot --headless --path . --verbose --script res://tests/boot_smoke_test.gd
 ```
 
-Godot 4.7.2 run [44880365084](https://github.com/Legioniz/LatchPoint/actions/runs/44880365084) passed these assertions on the original feature head. The current integrated main-based branch must rerun the updated workflow before this slice is considered verified.
+Godot 4.7.2 run [44880365084](https://github.com/Legioniz/LatchPoint/actions/runs/44880365084) passed the resource import, tracked-GDScript parse, physics and boot smoke-test workflow with these focus assertions enabled.
 
-The test simulates keyboard events; it does not prove physical gamepad behavior, mouse usability, visible focus styles or native desktop UI presentation. Verify those manually on supported platforms.
+Headless CI verifies focus ownership and navigation logic, not the visible focus style, mouse usability, native desktop window behavior, or physical gamepad hardware. Perform those checks manually on supported targets before marking the full menu UX backlog item complete.
 
 
 ## Gamepad menu navigation regression
 
-The boot smoke test uses synthetic Joypad button events to verify:
+The boot smoke test also verifies the controller path using synthetic Joypad button events:
 
-- Joypad A is present on built-in `ui_accept` for all devices.
-- Joypad B is present on built-in `ui_cancel` for all devices.
-- Existing Space and Escape keyboard bindings remain available; global A/B bindings are not duplicated.
-- D-pad navigation follows the focus order on main, options and pause menus.
-- Disabled Load Game remains disabled and non-focusable.
-- Joypad B opens/closes Pause; Joypad A activates the focused Resume button.
+- Joypad A is present on the built-in `ui_accept` action for all devices.
+- Joypad B is present on the built-in `ui_cancel` action for all devices.
+- D-pad Up/Down follows the configured focus paths on the main, options and pause menus.
+- D-pad navigation cannot focus the disabled Load Game button.
+- Joypad B opens and closes the pause menu through `ui_cancel`.
+- Joypad A activates the focused Resume button through `ui_accept`.
 
-Run with:
+The test sends both press and release events for each synthetic button. Run it through the existing boot command:
 
 ```sh
 godot --headless --path . --verbose --script res://tests/boot_smoke_test.gd
 ```
 
-The project-level Input Map defines controller defaults before scene focus is established. Synthetic events verify InputMap and Control behavior, not physical controller hardware, SDL mappings, analog dead zones or button labelling. Verify those on supported target controllers before declaring controller UX complete. Historical PR branch run [44997848266](https://github.com/Legioniz/LatchPoint/actions/runs/44997848266) passed this suite; current main-based CI is required after integration.
+Synthetic events verify the project's InputMap and Control behavior. They do not verify physical controller hardware, SDL controller mappings, analog dead-zone behavior, platform-specific button labeling, or native desktop focus visuals. Perform those checks manually before declaring controller UX complete.
 
 
-## Gamepad UI action routing
-
-`UIInput.gd` forwards standardized Joypad A/B button events into Godot's existing `ui_accept` and `ui_cancel` action stream using `InputEventAction`. It does not mutate the built-in InputMap. The autoload remains active while paused so Joypad B can resume/cancel. The boot test uses synthetic joypad events to verify the path; physical controller and SDL mapping tests remain manual.
+Godot 4.7.2 run [44997848266](https://github.com/Legioniz/LatchPoint/actions/runs/44997848266) passed resource import, every tracked GDScript parse check, physics/scene smoke tests and the boot smoke test with synthetic D-pad/A/B events enabled. The verbose log recorded Dummy-driver audio mix resets after 11 process frames in both test processes (44,100 Hz); no retained MP3/ObjectDB/StringName diagnostics or Godot errors followed. The only workflow warning was the existing `actions/checkout@v4` Node.js 20 deprecation notice (tracked by PR #11).
 
 
-## Scene-local gamepad action routing
+## Responsive menu layout regression
 
-The menu and gameplay roots include `UIInputRouter.gd`, which translates physical Joypad A/B button events into Godot's existing `ui_accept` and `ui_cancel` actions. The router does not modify the built-in InputMap and remains active during pause. The boot smoke test verifies D-pad navigation, A confirmation and B cancel/pause against focused Controls. Synthetic events do not verify physical controller hardware or SDL mappings.
+The dedicated layout test loads the main, new/load, options and pause menus in isolated SubViewports at three representative sizes:
+
+- 320x480 — compact portrait.
+- 640x360 — compact landscape.
+- 1280x720 — desktop.
+
+For each menu, it verifies that every primary content/interactive control has a non-zero rect, remains within the viewport bounds and does not overlap the other listed controls. The pause menu is explicitly shown after its normal _ready() hide behavior so its overlay content is checked too.
+
+Run from the project root:
+
+```sh
+godot --headless --path . --verbose --script res://tests/menu_layout_test.gd
+```
+
+The test is also part of .github/workflows/godot-validation.yml. After freeing its temporary SubViewports, it invokes the shared tests/audio_shutdown_verifier.gd helper for the Audio autoload; inspect the full verbose process log for retained resources as well as the test result. It verifies Control geometry and container reflow; it does not verify fonts at every DPI, native desktop window resizing, safe areas on physical mobile devices, touch usability, or physical controller visuals. Those remain manual checks.
 
 
-## Script-level gamepad action routing
-
-The existing main menu, new/load, options and gameplay root scripts call the shared `UIInputRouter.gd` helper. It translates Joypad A/B into `ui_accept`/`ui_cancel` via `InputEventAction` and does not alter built-in InputMap entries or add Control/Node children. Gameplay input routing remains active while paused. The boot test exercises D-pad navigation, A confirmation and B cancel/pause. Synthetic tests do not replace physical controller/SDL testing.
-
-
-## Menu focus behavior correction
-
-The menu scenes explicitly assign deferred initial focus to Play, New Game and the Music slider. The pause overlay focuses Resume when opened. All visible pause actions use `FOCUS_ALL`; Load Game remains disabled and `FOCUS_NONE`. The boot smoke test asserts these paths, directional neighbors, Escape/Space keyboard actions and synthetic D-pad/A/B gamepad routing.
+Godot 4.7.2 run [45344414253](https://github.com/Legioniz/LatchPoint/actions/runs/45344414253) passed the responsive layout test and all existing validation steps. The verbose log records the layout test's shared audio shutdown on the Dummy driver at 44,100 Hz (initial next-mix estimate 0.0127 s; observed reset after 2 process frames), with no retained MP3/ObjectDB/StringName diagnostics or Godot errors/warnings. The inherited actions/checkout@v4 Node.js 20 deprecation warning remains tracked by PR #11.

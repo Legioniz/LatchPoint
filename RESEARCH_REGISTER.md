@@ -1,12 +1,64 @@
 # Research Register
 
-Initial baseline checked 2026-11-09; subsequent entries include their own check dates. Re-check sources when a design decision depends on an API or current implementation detail.
+Checked 2026-11-10. These references establish the first research baseline. Re-check them when a design decision depends on an API or current implementation detail.
+
+## Settings persistence and user-data storage
+
+### Godot 4.7 — ConfigFile
+- Source: https://docs.godotengine.org/en/4.7/classes/class_configfile.html
+- Relevant behavior: ConfigFile stores Variant values by section/key in an INI-style file. Mutating the in-memory ConfigFile does not write it to disk; `save()` must be called explicitly. `get_value()` supports defaults for missing keys.
+- Project decision: use ConfigFile for small per-install preferences, validate loaded types and numeric ranges, and keep these preferences separate from future gameplay save slots.
+
+### Godot 4.7 — Persistent user-data paths
+- Source: https://docs.godotengine.org/en/4.7/tutorials/io/data_paths.html
+- Relevant behavior: `user://` is created automatically and is writable in exported projects; `res://` is the project resource path and may be read-only at runtime.
+- Project decision: write preferences to `user://settings.cfg`, never into the project resource tree.
+
+### Settings Menu Lite — open-source Godot 4 settings example
+- Source: https://github.com/godot-forge/settings-menu-lite-godot
+- Scale: small independent Godot 4 settings utility with an autoload, an options panel and ConfigFile persistence.
+- Observed principle: centralize settings ownership, apply values through engine APIs, and load preferences before scenes need them.
+- License: repository declares MIT. The license was inspected on 2026-11-10. Used as an architectural reference only; no code, scenes, UI, icons or other assets were copied.
+
+### Saltmire — ConfigFile settings implementation article
+- Source: https://dev.to/saltmire/how-to-save-game-settings-volume-fullscreen-keybinds-in-godot-4-with-configfile-abp
+- Relevant observation: keep per-machine preferences in `user://settings.cfg`, apply settings separately from loading them, and avoid writing to disk on every slider value change.
+- Project decision: apply volume changes immediately, then debounce ConfigFile writes for 0.5 seconds and flush pending changes when the Settings autoload exits. No article code was copied.
+
+## Audio playback shutdown and resource lifetime
+
+### Godot 4.7 — AudioStreamPlayer
+- Source: https://docs.godotengine.org/en/4.7/classes/class_audiostreamplayer.html
+- Relevant behavior: assigning an empty `stream` stops currently playing sounds; `stop()` stops all sounds from the player. The API does not promise that AudioServer-side playback references are released synchronously with the call.
+- Project observation: the initial inspected CI run `42573252526` reported retained `AudioStreamPlaybackMP3` and `AudioStreamMP3` references after the physics smoke test but not after boot. Later successful runs `42772371690` and `42772488665` report the same resources after both physics and boot smoke-test processes. The warning persists despite `shutdown_audio()` stopping the player and clearing its stream. The 2026-11-10 settings branch CI run `42775181753` also reports two ObjectDB instances and one `AudioStreamMP3` resource at shutdown after both smoke-test processes; after freeing isolated settings-test nodes, no Settings.gd resource leak or out-of-tree Node-path errors remain. The remaining MP3 warning is tracked separately by issue #3.
+
+### Godot 4.7-stable — AudioStreamPlayerInternal and AudioServer implementation
+- Sources: https://github.com/godotengine/godot/blob/4.7-stable/scene/audio/audio_stream_player_internal.cpp and https://github.com/godotengine/godot/blob/4.7-stable/servers/audio/audio_server.cpp
+- Relevant implementation: `AudioStreamPlayerInternal::stop_basic()` asks the AudioServer to stop each playback and clears the player's local playback references. `AudioServer::stop_playback_stream()` marks the server playback node for fade-out/deletion; the audio mix path removes it.
+- Investigation implication: test shutdown may be racing asynchronous server cleanup, but source inspection alone does not prove that this is the cause of LatchPoint's warning. A repeatable CI experiment is required before changing production code.
+
+### Related upstream report — Godot issue #76745
+- Source: https://github.com/godotengine/godot/issues/76745
+- Context: an older Godot 4.0.2 report describes audio playback resources retained at process exit. It is a related symptom only; it is not evidence that LatchPoint has the same root cause or that the issue persists unchanged in Godot 4.7.
+
+### Project decision
+- Track the warning in https://github.com/Legioniz/LatchPoint/issues/3.
+- Do not silence the warning, remove audio from tests, or weaken physics assertions. Establish a reproducible fix or a verified engine limitation first.
+- No external code, music, or assets reused.
+
+## Window and display behavior
+
+### Godot DisplayServer — window mode and borderless flag
+- Source: https://docs.godotengine.org/en/latest/classes/class_displayserver.html
+- Relevant behavior: entering fullscreen forces the borderless flag to true; applications that want normal window decorations must explicitly set the flag back to false when returning to windowed mode. Borderless removes native title-bar/window decorations and is ignored while fullscreen.
+- Project decision: default LatchPoint to a decorated window and synchronize the fullscreen toggle with both `Window.mode` and `Window.borderless`. The toggle must not leave the app borderless after returning to windowed mode.
+- No external code or assets reused.
 
 ## Game-feel and player-control references
 
 ### Celeste — Maddy Thorson, developer-authored notes
 - Source: https://www.maddymakesgames.com/articles/celeste_and_forgiveness/
-- Scale: commercially released indie precision platformer.
+- Scale: major commercial precision platformer.
 - Observed design principles: coyote time, jump buffering, reduced gravity near the jump apex while jump is held, and corner correction are used to make platforming feel more forgiving and controllable.
 - Potential LatchPoint application: evaluate input forgiveness only after the intended jump/interaction loop is defined. Measure whether it improves control without undermining challenge.
 - Do not copy proprietary implementation or claim that every technique belongs in LatchPoint by default.
@@ -40,10 +92,26 @@ Initial baseline checked 2026-11-09; subsequent entries include their own check 
 - Relevant points: `CharacterBody2D` is manually controlled; movement belongs in `_physics_process`; `move_and_slide()` is appropriate for many platformer situations; `move_and_collide()` returns collision information for custom responses; slide collisions can be inspected after movement.
 - Project application: use physics APIs with a deliberate response model and test collision cases in the running project.
 
+### Godot 4.7 — Input action simulation
+- Source: https://docs.godotengine.org/en/4.7/classes/class_input.html
+- Relevant points: `Input.action_press()` and `Input.action_release()` simulate Input Map actions; the documentation says these methods are intended to work with `is_action_pressed()` and `is_action_just_pressed()`, but do not invoke `Node._input()`.
+- Project application: the current player controller reads the global Input state directly in `_physics_process()`, so the smoke test can drive the real controller without hardware input or a second input abstraction.
+
+### Godot 4.7 — deterministic physics callback ordering
+- Sources: https://docs.godotengine.org/en/4.7/classes/class_node.html and https://docs.godotengine.org/en/4.7/classes/class_scenetree.html
+- Relevant points: `Node._physics_process()` runs once per physics tick; its `delta` is based on `Engine.time_scale / Engine.physics_ticks_per_second`. Lower `process_physics_priority` values run first. The SceneTree `physics_frame` signal itself is emitted before node physics callbacks.
+- Project application: the smoke test uses a test-only physics waiter at priority 100 to count exact ticks after the player's default-priority controller callback. CI showed that elapsed-time and signal-await helpers could each include an extra step in this harness, so assertions now wait for the explicit counter signal before reading velocity.
+
+### Godot Demo Projects — 2D platformer and kinematic character
+- Source: https://github.com/godotengine/godot-demo-projects
+- Scale: official open-source Godot demonstration projects, including Godot 4.7-compatible 2D platformer examples written in GDScript.
+- Observed principle: platformer controllers should keep movement and collision responses in the physics loop; the examples provide a useful comparison for acceleration, stopping, jump and platform interactions.
+- License: the demo-project repository is MIT licensed. It is used as a design/technical reference only; no source code, art, audio or levels are copied.
+
 ### Godot command-line validation
 - Source: https://docs.godotengine.org/en/latest/tutorials/editor/command_line_tutorial.html
 - Relevant points: headless import and command-line execution can be used in CI; `--import` performs project resource import; headless runs can execute scripts and projects without opening a game window.
-- Project application: the initial GitHub Actions workflow imports the project and runs a deterministic smoke/physics test.
+- Project application: the initial GitHub Actions workflow imports the project and runs deterministic scene, physics and player-movement smoke checks.
 
 ### GdUnit4
 - Source: https://godot-gdunit-labs.github.io/gdUnit4/latest/
@@ -55,308 +123,210 @@ Initial baseline checked 2026-11-09; subsequent entries include their own check 
 - Relevant points: installs Godot 4.x on GitHub Actions Linux/macOS/Windows runners and supports standard builds without .NET.
 - Project application: install Godot 4.7.2 in the repository validation workflow.
 
+## Collision layer and mask regression coverage
+
+### Godot 4.7 — CollisionObject2D
+- Source: https://docs.godotengine.org/en/4.7/classes/class_collisionobject2d.html
+- Relevant behavior: a collision layer describes which 2D physics layers an object occupies; a collision mask describes which layers it scans. Godot supports 32 2D physics layers. A body detects another body when the other body's layer overlaps the querying body's mask.
+- Project decision: inspect the instantiated gameplay player and each enabled static platform. Require a non-zero platform layer and a bitwise overlap between `player.collision_mask` and `platform.collision_layer`. Do not require a reciprocal platform mask: the CharacterBody2D player is the querying body for this collision contract.
+
+### Godot 4.7 — Using CharacterBody2D
+- Source: https://docs.godotengine.org/en/4.7/tutorials/physics/using_character_body_2d.html
+- Relevant behavior: CharacterBody2D movement and collision response should be driven from physics processing using `move_and_slide()` or `move_and_collide()`; the former is intended for common sliding movement and exposes collision results.
+- Project decision: leave the shipping player controller unchanged. Validate the actual scene's collision configuration alongside the existing real-player floor-landing test.
+
+### Godot demo projects — Kinematic Character 2D
+- Source: https://github.com/godotengine/godot-demo-projects/tree/master/2d/kinematic_character
+- Relevant example: the sample uses a GDScript CharacterBody2D controller with `move_and_slide()`; its README describes moving-platform and one-way-platform behavior as additional platformer cases.
+- License: the repository's LICENSE.md declares MIT. Reviewed on 2026-11-11. This is an architectural/test-scope reference only; no code, scenes, art, audio or other assets were copied.
+- Project decision: use the sample to identify future coverage candidates, not to add moving or one-way platforms to LatchPoint before those mechanics are part of the confirmed design.
+
+### GDSense — CharacterBody2D player movement
+- Source: https://gdsense.com/docs/guides/characterbody2d-player-movement
+- Relevant observation: the secondary guide recommends checking that the player mask includes the floor layer when diagnosing missed platform collisions.
+- Status: non-normative technical reading; official Godot documentation remains authoritative. No code was copied.
+
+### Design-scope note
+No commercial or indie gameplay mechanic is being adopted in this test-only cycle. The core loop remains unconfirmed, and this change does not alter player-facing behavior.
+
 ## Decision rule
 
 The references are inspiration and technical evidence, not a feature checklist. Each adopted pattern must be tied to the LatchPoint design pillars, implemented originally, tested and recorded in the improvement log. No external code, art, sound, level or character is copied by this register.
 
-## 2026-11-13 — Core-loop reference comparison (decision support only)
+## 2026-11-12 — Audio playback shutdown and mix-cycle synchronization
 
-**Scope:** LP-DES-001 asks for a comparison of larger/commercial and smaller/independent games before the product owner chooses LatchPoint's player promise. This entry compares three distinct 2D/traversal design patterns. It does not select a genre or authorize a mechanic.
+### Godot 4.7 — AudioStreamPlayer
+- Source: https://docs.godotengine.org/en/4.7/classes/class_audiostreamplayer.html
+- Relevant behavior: assigning an empty `stream` stops all currently playing sounds; `has_stream_playback()` reports whether a sound is still active. These player-side checks do not by themselves prove that the AudioServer has released its playback-list reference.
+- Project decision: after calling the existing Audio autoload shutdown method, assert that the player is stopped, has no active playback and has no stream assigned.
 
-### Super Mario Bros. Wonder — Nintendo, large commercial 2D platformer
-- Sources: Nintendo's official developer interview (Japanese, published 2023-10-18): https://www.nintendo.com/jp/interview/aqmxa/index.html
-- Scale/context: a major, long-running commercial side-scrolling platform series. The official interview is in Japanese; the findings below are an English paraphrase. It identifies Wonder Flower as a trigger for substantial changes to the play of an individual course.
-- Observed design principle: the developers describe wanting each course to contain at least one moment that surprises or delights players, and describe cross-discipline ideation followed by prototyping. They also discuss keeping familiar world rules trustworthy while presenting unusual changes as a distinct "Wonder" event.
-- Potential LatchPoint application: if the owner chooses authored course-based play, a small first slice could center on one readable course-specific twist while keeping basic movement and collision rules consistent.
-- Trade-offs: course-by-course novelty requires a steady supply of original ideas and authored content; Nintendo's team size and production budget are not a realistic scope template for this prototype.
-- License/IP note: the game, interview text, characters, visuals, audio and level designs are proprietary. The interview was used as design research only. No text, code, characters, assets or level layouts were copied.
+### Godot 4.7 — AudioServer timing API
+- Source: https://docs.godotengine.org/en/4.7/classes/class_audioserver.html
+- Relevant behavior: `get_time_since_last_mix()` reports the time since the previous audio mix, while `get_time_to_next_mix()` estimates the time until the next mix. Audio mixing does not occur once per rendered/process frame.
+- Project decision: replace the arbitrary two-frame-only wait in the physics smoke test with a bounded observation of an actual mix-age reset (maximum 120 process frames), then allow two further process frames for main-thread cleanup. The test logs the active driver, mix rate, initial next-mix estimate and number of process frames waited. A timeout is a test failure, not a reason to suppress the engine warning.
 
-### Celeste — Maddy Thorson / Extremely OK Games, commercial precision platformer
-- Source: developer-authored technical/design notes: https://www.maddymakesgames.com/articles/celeste_and_forgiveness/
-- Scale/context: commercially released precision platformer; the source is written by a developer and documents moment-to-moment movement affordances.
-- Observed design principle: coyote time, jump buffering, jump-apex gravity adjustment, corner correction and other small timing/position allowances widen the window for successful player input. The author summarizes these as small favors that make a demanding game feel more forgiving.
-- Potential LatchPoint application: if the owner chooses precision traversal, assess input forgiveness as a control-quality tool after a baseline challenge exists; do not add every technique automatically.
-- Trade-offs: these techniques tune an already-defined jump/dash loop; they do not themselves define a game's player promise, progression or level structure.
-- License/IP note: the article and game are copyrighted. The notes are descriptive research only; no proprietary implementation or assets are reused.
+### Godot 4.7-stable — AudioServer playback lifecycle
+- Sources: https://github.com/godotengine/godot/blob/4.7-stable/servers/audio/audio_server.cpp#L1289-L1319, https://github.com/godotengine/godot/blob/4.7-stable/servers/audio/audio_server.cpp#L534-L540, https://github.com/godotengine/godot/blob/4.7-stable/servers/audio/audio_server.cpp#L734-L742, and https://github.com/godotengine/godot/blob/4.7-stable/servers/audio/audio_server.cpp#L1626-L1638
+- Relevant implementation: stopping a non-sample playback marks its list node for fade-out/deletion; the audio mix step removes it, and the list's destructor is deferred for main-thread cleanup. This supports the hypothesis that a test can exit before a mix and cleanup cycle has completed. It does not prove the hypothesis until the updated CI log is checked.
+- License: Godot Engine source is MIT licensed. Source was inspected for lifecycle behavior only; no engine code was copied.
 
-### A Short Hike — Adam Robinson-Yu, small independent exploration game
-- Sources: official game site https://ashorthike.com/ ; Steam feature description https://store.steampowered.com/app/1055540/A_Short_Hike/ ; GDC 2020 postmortem https://www.gdcvault.com/play/1028679/Independent-Games-Summit-Crafting-A
-- Scale/context: independent game by Adam Robinson-Yu; the GDC session describes a deliberately small project and an initial release developed within a four-month deadline.
-- Observed design principle: the public game description frames a summit as the broad goal while allowing players to choose paths, explore at their own pace, discover hidden treasures, meet other hikers and take optional activities. Collectibles can support reaching new heights, so exploration rewards also extend traversal.
-- Potential LatchPoint application: if the owner chooses exploration, a compact connected space with a visible destination, optional detours and a small number of traversal rewards can create meaningful route choice without requiring a large world.
-- Trade-offs: the game is a 3D/isometric exploration experience, not a direct 2D platformer template. Its appeal depends on landmark placement, world readability and optional content; those costs should be considered before choosing an exploration loop.
-- License/IP note: the game, art, writing, characters, soundtrack and world are proprietary. The official site, store description and GDC session were used as research only; no assets, code, text or map layouts are reused.
-
-### Godot Engine demo projects — open-source technical comparison
-- Sources: repository https://github.com/godotengine/godot-demo-projects ; 2D platformer player script https://github.com/godotengine/godot-demo-projects/blob/master/2d/platformer/player/player.gd
-- Scale/context: official Godot demonstration/template projects; the repository states that its demos are distributed under the MIT license.
-- Observed technical pattern: the 2D platformer example uses `CharacterBody2D` and separates player, level and collectible responsibilities into distinct scripts/scenes. It is a more complete technical sample than LatchPoint's current single test environment.
-- Potential LatchPoint application: use it as a reference when a concrete scene or interaction needs comparison; prefer the smallest subset that solves an identified project need.
-- License note: MIT applies to the demo repository as stated in its LICENSE.md. No code, art, music or scenes are copied or imported.
-
-### Godot 4.7 — CharacterBody2D official guide
-- Source: https://docs.godotengine.org/en/4.7/tutorials/physics/using_character_body_2d.html
-- Relevant behavior: CharacterBody2D is controlled by project code, movement should run in `_physics_process()`, and `move_and_slide()` supplies a common slide response suitable for many platformers.
-- Project application: the current player controller can support a small movement prototype, but the API choice does not decide the intended game loop.
-
-### Comparison and design implications
-
-| Pattern | Repeated player activity | Main reward/feedback | Content/engineering pressure |
-|---|---|---|---|
-| Course-based surprise (Super Mario Bros. Wonder) | Traverse a designed course and encounter a focused course-specific change | Immediate novelty and course completion | Many authored courses or reusable variations; strong need for predictable baseline rules |
-| Precision challenge (Celeste) | Execute demanding movement sequences and refine timing/position | Responsive movement and mastery of difficult traversal | High control/collision polish; careful difficulty and retry tuning |
-| Open exploration (A Short Hike) | Choose routes, explore landmarks and work toward a broad destination | Discovery, optional activities and traversal expansion | World readability, route design and optional content; more navigation/landmark work |
-
-These are alternative patterns, not a feature checklist. The current LatchPoint repository confirms a 2D CharacterBody2D prototype with static platform geometry and basic left/right/jump controls; it does not yet contain a defined goal, fail state, reward loop, collectible system, level progression or approved signature mechanic. Therefore the current evidence is insufficient to select one of these patterns on the owner's behalf.
-
-### Recommendation and next decision
-
-- Keep LP-DES-001 blocked on the product-owner decision; do not infer a tether/grapple/latch mechanic from the title.
-- Present the three patterns as neutral choices: authored course challenge, precision movement challenge, or compact exploration. The owner may also specify a different direction.
-- After a direction is chosen, build one short greybox slice around a single repeated player action, immediate feedback, a clear goal/reward and the next decision. Include a fail/retry loop only if the chosen concept needs one.
-- Compare prototypes with a small, consistent playtest: can a new player explain the goal and primary action; do intended inputs produce predictable results; are there meaningful decisions; can the player identify success/failure; and do players understand why they would continue or retry? These are proposed questions, not measured results.
-- Do not implement collectibles, dash/corner correction, Wonder-style transformations, open-world systems or other reference mechanics until the owner approves a direction and the prototype demonstrates their value.
-
-**Decision status:** research comparison prepared on 2026-11-13; no game direction, mechanic, design pillar or first-playable scope has been approved. No gameplay code or assets changed.
-
-
-## 2026-11-16 — Classifying copied Git metadata on a historical branch
-
-### Official Git references
-- Repository layout: https://git-scm.com/docs/gitrepository-layout
-  - Git documents `HEAD`, `config` and `index` as repository metadata under `$GIT_DIR`; in a standard working tree this is the `.git/` directory.
-- Fetch behavior: https://git-scm.com/docs/git-fetch
-  - Git writes fetched ref/object information to `.git/FETCH_HEAD`.
-- Commit behavior: https://git-scm.com/docs/git-commit
-  - Git documents `$GIT_DIR/COMMIT_EDITMSG` as the message file for a commit in progress.
-- General repository model: https://git-scm.com/docs/git
-  - A normal working tree's `.git` directory contains the object database, index and refs; root-level files with similar names are not automatically the active metadata directory.
-
-### Repository observations
-- `automation/playability-baseline` is at `f7bb59d9ef9385a9f62c12c68b32d4ca11328f74`; comparison with `main` reports zero commits ahead and nine behind. It is the merge base of PR #1 and has no unique commits relative to main.
-- No current PR uses the automation branch as its base or head.
-- Six similarly named files are tracked at the project root on that branch. Text inspection found an old commit message, a former remote URL, a local branch pointer and a generic description. The root `config` contains no credential in the inspected text. The binary `index` was not decoded.
-- Main's previous cleanup commit [9ce61c5](https://github.com/Legioniz/LatchPoint/commit/9ce61c5e014927aa3c90a14a0ea941e98823d42b) removed three of these files from main; PR #1 already proposes removal of the remaining root-level `config`, `description` and `index` copies.
-
-### Design decision and safety
-- Treat the root-level copies as ordinary tracked project files, not active GitHub-hosted repository configuration. Do not execute or use them as a local Git repository.
-- Retain `automation/playability-baseline` unchanged as a historical baseline and PR #1 comparison point. Do not delete the branch, rewrite history, or duplicate the cleanup already proposed in PR #1 without explicit owner direction.
-- No Git commands, code, assets or dependencies were copied into the project. The official documentation was referenced for classification only; no source text or implementation was reused.
-- The binary index remains uninspected beyond confirming its presence and encoded size; no statement is made about its internal paths or entries.
-
-
-## 2026-11-17 — Audio asset provenance audit (research-lite)
-
-**Objective:** establish what can be verified about the four retained MP3 files without deleting, relabeling or redistributing material whose rights are unknown.
-
-### Technical reference
-- Godot 4.7 Import Process: https://docs.godotengine.org/en/4.7/tutorials/assets_pipeline/import_process.html
-- Godot documents that each imported source asset has a companion `.import` file containing important import configuration and that these sidecars should be committed. The generated `.godot/imported/` cache is separate and should not be committed. This supports preserving the source files and sidecars while correcting their paths; it does not establish copyright or permission.
-
-### Repository evidence (checked 2026-11-17)
-- The default-branch tree contains `Project_bullshit.mp3`, `Tung.mp3`, `maj.mp3` and `yi.mp3` at the repository root, each with a companion `.import` file.
-- Default-branch GitHub code search found `Project_bullshit.mp3` in `AUDIO.gd`. Searches for the other three names returned only their own `.import` sidecars. This search covers the default branch only and is not a complete audit of every branch, dynamic path construction or runtime-generated resource path.
-- All four MP3s were introduced together in commit https://github.com/Legioniz/LatchPoint/commit/8e586c1eb3c52f11b5c5167355e663587363d245 (2026-08-23, author account `Codfyyy`, message “Add files via upload”). The commit metadata contains no source URL, license, attribution or intended-use statement.
-- The current root `LICENSE` and `COPYRIGHT.md` distinguish owner-controlled materials from third-party audio and state that third-party materials retain their own terms. Repository presence and commit authorship do not prove the project owner owns or may redistribute these MP3s.
-- On `main`, all four sidecars use `res://MUSIC/<filename>.mp3` even though the source files are at the project root. PR #1 corrects the Project track sidecar; PR #12 corrects the other three. Those path changes are technical import repairs only and do not settle provenance.
-
-### Decision and limits
-- Keep all four binaries and their UIDs/import metadata unchanged. Do not delete the three currently unreferenced-by-default-code-search tracks, because the search is not exhaustive and ownership is unknown.
-- Do not treat the current proprietary notice as a license for third-party audio. Obtain source, rights-holder, permission/license and intended-use confirmation from the asset owner before release or redistribution.
-- This is research-lite: the task is repository provenance, not a gameplay feature. No commercial/indie game mechanic comparison was relevant; no external audio, code or assets were copied or reused. The binary audio contents were not downloaded, played or identified.
-
-
-## 2026-11-18 — High-speed CharacterBody2D regression review (research-lite)
-
-### Technical references
-- Godot 4.7 CharacterBody2D movement and collision: https://docs.godotengine.org/en/4.7/tutorials/physics/using_character_body_2d.html
-  - The official guide describes code-driven CharacterBody2D movement in the physics callback and collision resolution through move_and_slide().
-- Godot Demo Projects — Kinematic Character 2D: https://github.com/godotengine/godot-demo-projects/tree/master/2d/kinematic_character
-  - The repository README states that its demos are distributed under the MIT license and points to LICENSE.md: https://github.com/godotengine/godot-demo-projects/blob/master/LICENSE.md. The Godot Asset Library listing for Kinematic Character 2D also labels the Godot Foundation sample MIT, lists Godot 4.7 as its minimum version, and records a 2026-07-08 update: https://store.godotengine.org/asset/godot-foundation/kinematic-character-2d-demo/. It was reviewed as a technical implementation comparison only; no code, scenes or assets were copied.
-
-### Test interpretation and decision
-- PR #13 adds test-only floor, wall and ceiling probes with a 20×20 CharacterBody2D shape and 20-pixel-thick fixtures. The commanded speed is derived from the configured physics tick rate to produce 100 pixels of requested displacement per tick (6,000 pixels/second at the 60 Hz default).
-- The test asserts the expected floor/wall/ceiling classification and that the body did not pass through the fixture. The passing Godot 4.7.2 run [44035218467](https://github.com/Legioniz/LatchPoint/actions/runs/44035218467) verifies this specific headless fixture/configuration; it does not establish a universal collision guarantee or test high-speed movement of the shipping player.
-- This is an engine-level regression test, not a gameplay mechanic. A commercial/indie game comparison is not relevant to this narrow objective; the existing 2026-11-13 game-design comparison remains the decision-support reference for LP-DES-001.
-- No third-party code, art, audio, levels or other assets were reused. No new dependency or license obligation was introduced by this review.
-
-
-## 2026-11-19 — Shared audio shutdown verifier (research-lite)
-
-**Objective:** review the test-only helper introduced in PR #14 and verify that its asynchronous wait/cleanup sequence uses documented Godot 4.7 APIs.
-
-### Official Godot 4.7 references (checked 2026-11-19)
-- AudioServer class: https://docs.godotengine.org/en/4.7/classes/class_audioserver.html
-  - Documents get_time_since_last_mix() and get_time_to_next_mix() as AudioServer timing queries. The helper uses the former to observe a reset after shutdown; its returned frame count is a process-frame observation, not an audio-server frame count.
-- SceneTree class: https://docs.godotengine.org/en/4.7/classes/class_scenetree.html
-  - Documents process_frame as emitted immediately before Node _process() callbacks. Awaiting it advances the helper through a process-frame boundary.
-- GDScript reference: https://docs.godotengine.org/en/4.7/tutorials/scripting/gdscript/gdscript_basics.html
-  - Documents await for suspending on signals or coroutines. The helper returns its diagnostic dictionary to each independent SceneTree smoke-test script.
-
-### Project-specific decision and limitations
-- Keep the shared helper test-only and pass the current SceneTree and Audio autoload explicitly; do not add an autoload or change production audio ownership.
-- Retain the bounded 120-process-frame mix-reset wait and two additional process frames for deferred cleanup. Preserve the different preconditions: physics requires active playback, while boot verifies shutdown without requiring that music started.
-- A mix-age reset is a timing observation, not a direct reference-count assertion. Inspect complete process logs for ObjectDB/resource/MP3/StringName warnings as a separate acceptance check; do not infer clean shutdown from exit code alone.
-- PR #14 changes no production audio script, scene, asset, audio bus, project setting or third-party dependency. No code or assets were copied.
-- Research-lite is appropriate: this is a test-helper refactor, not a gameplay mechanic. A commercial/indie game comparison would not inform the helper API/lifecycle design. The existing 2026-11-13 game-design comparison remains the decision-support reference for LP-DES-001.
-
-## 2026-11-20 — Audio shutdown mix-cycle synchronization (research-lite)
-
-### Official Godot 4.7 API references
-- AudioServer: https://docs.godotengine.org/en/4.7/classes/class_audioserver.html
-  - Relevant APIs used by the existing test helper: `get_time_since_last_mix()`, `get_time_to_next_mix()`, `get_mix_rate()` and `get_driver_name()`.
-  - Decision: use an observable mix-age reset as a bounded synchronization condition instead of assuming that a fixed number of SceneTree process frames always covers audio-server cleanup.
-- SceneTree: https://docs.godotengine.org/en/4.7/classes/class_scenetree.html
-  - `process_frame` is a process-frame boundary; awaiting two such signals is not equivalent to observing an audio mix cycle.
-- AudioStreamPlayer: https://docs.godotengine.org/en/4.7/classes/class_audiostreamplayer.html
-  - The project shutdown method stops the player and clears its stream. The test must still allow asynchronous audio-server work to advance before process exit.
-
-### Project-specific comparison and decision
-- Compared PR #14's shared `tests/audio_shutdown_verifier.gd` with PR #15's physics-test shutdown path. The production `AUDIO.gd` blob is identical on both heads (`bbfc914556569a979a71c3a313cb4fbb97829509`).
-- PR #14 observes a mix-age reset after 12 process frames in Godot 4.7.2 CI run [44255399262](https://github.com/Legioniz/LatchPoint/actions/runs/44255399262); both smoke-process logs are free of matching retained-resource diagnostics.
-- PR #15's physics test waits only two process frames after stopping audio. CI run [44478777582](https://github.com/Legioniz/LatchPoint/actions/runs/44478777582) reproduces ObjectDB, AudioStreamPlaybackMP3, AudioStreamMP3 and StringName diagnostics after that physics process. Its boot test waits 120 frames before shutdown and has no matching diagnostics.
-- Interpretation: test-harness synchronization is the strongest current explanation for the immediate difference. This is a branch comparison, not a minimal engine reproduction; the exact engine-internal cleanup mechanism remains unproven.
-- Keep the shared verifier test-only. Do not change production audio ownership, suppress warnings, or claim an engine bug. Integrate the verifier with the settings-lifecycle test and re-run before closing issue #3.
+### Godot 4.7-stable — Dummy audio driver
+- Source: https://github.com/godotengine/godot/blob/4.7-stable/servers/audio/audio_driver_dummy.cpp#L56-L72
+- Relevant implementation: the dummy driver processes audio on its own thread and delays between buffers according to `buffer_frames / mix_rate`. Godot's headless mode selects the Dummy driver; see https://docs.godotengine.org/en/4.7/classes/class_audioserver.html#class-audioserver-method-get-driver-name.
+- Project implication: process-frame waits and audio-mix timing are separate clocks. The previous two-process-frame wait did not guarantee that the dummy driver's next mix had run before process exit.
 
 ### Scope and licensing
-- Research-lite is appropriate: this is a focused lifecycle/debugging investigation, not a new gameplay feature. Commercial/indie game comparisons do not inform AudioServer synchronization.
-- Official Godot documentation is API reference only. No third-party code, assets, audio or other material was copied; no new dependency or attribution obligation was introduced.
+- This is a test-harness lifecycle correction only. No production audio behavior, game mechanic, asset or dependency is changed.
+- No commercial/indie mechanic is relevant to this engine-lifecycle objective. No external code or assets are reused.
 
 
-## 2026-11-21 — Combined settings/audio lifecycle integration review (research-lite)
-
-### Official Godot 4.7 references
-- AudioServer: https://docs.godotengine.org/en/4.7/classes/class_audioserver.html
-  - `get_time_since_last_mix()` provides an observable mix-age signal. A bounded wait for a reset is more robust than assuming a fixed number of process frames, but the timing observation alone does not prove every resource reference has been released.
-- SceneTree: https://docs.godotengine.org/en/4.7/classes/class_scenetree.html
-  - The `process_frame` signal provides a process-frame synchronization point. Each independent Godot smoke-test process owns a separate SceneTree and AudioServer lifecycle.
-- Node: https://docs.godotengine.org/en/4.7/classes/class_node.html
-  - The exit-tree lifecycle is the relevant hook for flushing pending settings when an in-tree Settings fixture is removed.
-- Timer: https://docs.godotengine.org/en/4.7/classes/class_timer.html
-  - The debounce Timer must be started by a node in the active SceneTree before the test can assert that a save is pending.
-- ConfigFile: https://docs.godotengine.org/en/4.7/classes/class_configfile.html
-  - Reloading the isolated file after fixture teardown verifies that the exit-tree flush wrote the latest value.
-
-### Findings and decisions
-- PR #16 combines PR #15's real Timer-backed Settings lifecycle assertion with PR #14's shared audio shutdown verifier while keeping physics and boot as independent processes.
-- The final Godot 4.7.2 run [44689799965](https://github.com/Legioniz/LatchPoint/actions/runs/44689799965) observed the Dummy-driver mix reset after 9 physics frames and 12 boot frames at 44,100 Hz. The complete job log contains no matching retained ObjectDB/MP3/StringName diagnostics or Godot errors/warnings after either process.
-- A clean mix-cycle observation plus clean process logs is the current acceptance evidence. It supports the test-harness synchronization approach; it does not prove every internal Godot resource-ownership detail or establish native desktop audio behavior.
-- Keep issue #3 open until the dependent stack reaches main and a main-based workflow run is clean. The current main AUDIO.gd blob differs from the integration branch.
-
-### Research scope and licensing
-- This is a small test-lifecycle integration review. A commercial/indie game comparison or gameplay postmortem would not inform the AudioServer/SceneTree/ConfigFile behavior, so no such comparison was repeated.
-- Official Godot documentation was used as API reference only. No external code, music, art, scenes, characters or levels were copied; no third-party license or attribution obligation was introduced.
+### Additional process coverage — boot smoke test
+- Evidence: workflow run [43170846659](https://github.com/Legioniz/LatchPoint/actions/runs/43170846659) showed the physics smoke test's mix-cycle cleanup passing, followed by the boot smoke-test process reporting retained MP3/ObjectDB references at exit.
+- Finding: each CI smoke-test command is a separate Godot process with its own Audio autoload and AudioServer playback lifecycle. Cleanup performed in one process cannot satisfy the next process's shutdown contract.
+- Project decision: apply the same player stopped/empty assertions, bounded observed mix-age reset and deferred main-thread cleanup wait in `tests/boot_smoke_test.gd`. Verify cleanup on early failure paths as well as successful completion. Keep the production Audio autoload unchanged.
+- Verification: Godot 4.7.2 run [43174879566](https://github.com/Legioniz/LatchPoint/actions/runs/43174879566) observed the physics-test mix reset after 10 process frames and the boot-test reset after 2 process frames, both using the Dummy driver at 44,100 Hz. No retained MP3/ObjectDB warnings or errors followed either smoke-test process.
 
 
-## 2026-12-25 — GitHub Actions trigger coverage and Node 24 compatibility
+## 2026-11-18 — Shared smoke-test audio shutdown verifier
 
-### Official GitHub Actions references
-- Workflow trigger and branch-filter semantics: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow
-  - `push.branches` filters apply to pushed branch refs; `pull_request.branches` filters apply to the pull request's target/base branch. The catch-all `**` avoids excluding nested branch names and stacked PR bases.
-- Secure action usage: https://docs.github.com/en/actions/reference/security/secure-use
-  - GitHub recommends pinning third-party actions to full-length commit SHAs.
-- Node.js 20 deprecation/removal notice: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
-  - The repository's old `actions/checkout@v4` runs emitted a Node.js 20 deprecation notice in December 2026 workflows.
+### Godot 4.7 — AudioServer
+- Source: https://docs.godotengine.org/en/4.7/classes/class_audioserver.html
+- Relevant behavior: `get_time_since_last_mix()` reports the relative time since the last mix, and `get_time_to_next_mix()` reports the relative time until the next mix. These are AudioServer timing observations, not process-frame counters.
+- Design decision: retain the existing bounded 120-process-frame observation of a mix-age reset and preserve the two additional process frames for deferred main-thread cleanup.
 
-### Action release verification and licenses
-- `actions/checkout` v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
-  - Pinned commit: `3d3c42e5aac5ba805825da76410c181273ba90b1`; action manifest declares Node 24; upstream license is MIT.
-- `chickensoft-games/setup-godot` v2.4.3: https://github.com/chickensoft-games/setup-godot/releases/tag/v2.4.3
-  - Pinned commit: `ac93246ea68518a384c1c280a496e5989341f2f6`; action manifest declares Node 24; upstream license is MIT.
+### Godot 4.7 — SceneTree
+- Source: https://docs.godotengine.org/en/4.7/classes/class_scenetree.html
+- Relevant behavior: `process_frame` is emitted immediately before Node `_process()` callbacks. Awaiting this signal advances the smoke-test coroutine by one process frame.
+- Design decision: pass the active SceneTree into a shared test helper so both standalone SceneTree scripts use the same wait implementation without creating a node or changing runtime scene ownership.
 
-### Project decision
-- Use catch-all branch triggers for pushes and pull-request target branches.
-- Pin external actions to immutable full commit SHAs with release labels.
-- Preserve minimal `contents: read` permissions and the existing Godot 4.7.2 import/parse/physics/boot checks.
-- Add future smoke-test steps to this single canonical workflow rather than create overlapping workflows.
+### Godot 4.7 — GDScript coroutines
+- Source: https://docs.godotengine.org/en/4.7/tutorials/scripting/gdscript/gdscript_basics.html#awaiting-signals-or-coroutines
+- Relevant behavior: `await` can suspend a function on a signal or another coroutine and resume when it completes.
+- Design decision: keep the verifier as a test-only RefCounted helper and await its result from each smoke-test entrypoint. Do not make the helper an autoload or production audio dependency.
+
+### Project-specific decision and scope
+- Both smoke tests previously duplicated the player shutdown assertions, 120-frame mix-reset loop, diagnostic fields and two-frame deferred cleanup.
+- Consolidate that shared lifecycle contract in `tests/audio_shutdown_verifier.gd`; keep each smoke-test invocation independent because each CI command launches a separate Godot process.
+- Preserve the existing difference in preconditions: the physics smoke test requires that background music actually started; the boot smoke test only requires that the Audio autoload can be shut down cleanly.
+- The helper returns structured errors and diagnostic data; callers continue to report failures using their existing failure/exit paths.
+- No production audio behavior, scenes, assets, bus configuration, project settings, gameplay behavior or third-party dependencies are changed.
+- Official Godot documentation is used as a technical reference; no source code or assets are copied. No commercial/indie gameplay mechanic is applicable to this test-infrastructure refactor.
+
+## 2026-11-19 — Debounced settings persistence and exit-tree flush
+
+### Godot 4.7 — Timer
+- Source: https://docs.godotengine.org/en/4.7/classes/class_timer.html
+- Relevant behavior: a Timer starts only after entering the SceneTree, emits timeout after its wait time, and is affected by Engine.time_scale.
+- Design decision: attach the isolated Settings fixture to the active SceneTree so its ready callback creates and starts the actual debounce Timer. Assert the Timer is pending and the settings file is absent before allowing another frame to process.
+
+### Godot 4.7 — Node lifecycle
+- Source: https://docs.godotengine.org/en/4.7/classes/class_node.html
+- Relevant behavior: the exit-tree callback is called when a node is about to leave the SceneTree, including when it is freed; a parent exits after its children.
+- Design decision: free the in-tree test fixture immediately after changing a preference. This exercises the production exit-tree callback while the debounce Timer is still pending, without waiting for wall-clock time.
+
+### Godot 4.7 — ConfigFile
+- Source: https://docs.godotengine.org/en/4.7/classes/class_configfile.html
+- Relevant behavior: ConfigFile stores Variant values and changes remain in memory until save() writes them to the selected path.
+- Design decision: reload the isolated user://latchpoint_settings_smoke_test.cfg after fixture teardown and assert that the last debounced value survived the exit-tree flush.
+
+### Scope and licensing
+- Official Godot documentation is used as API/lifecycle reference only.
+- No external source code, commercial game code, art, audio, levels or assets were copied.
+- This is test-infrastructure coverage; production settings behavior and architecture are unchanged.
 
 
-## 2026-12-25 — Settings persistence and user-data storage
+## 2026-11-20 — Reconcile settings lifecycle and audio shutdown test branches
 
-- Godot 4.7 ConfigFile: https://docs.godotengine.org/en/4.7/classes/class_configfile.html. ConfigFile stores Variant values by section/key and requires an explicit save; missing values can use safe defaults.
-- Godot 4.7 data paths: https://docs.godotengine.org/en/4.7/tutorials/io/data_paths.html. `user://` is writable in exported projects; `res://` is a project resource path and may be read-only.
-- Store per-install preferences in `user://settings.cfg`, validate loaded types and numeric ranges, and keep them separate from future gameplay save slots.
-- The 0.5-second write debounce avoids disk writes on every slider event; pending settings are flushed when the Settings autoload exits.
-- Settings Menu Lite (https://github.com/godot-forge/settings-menu-lite-godot) was reviewed as an MIT-licensed architecture reference only; no code, scenes, UI or assets were copied. A ConfigFile settings tutorial was also reviewed; no article code was copied.
+### Official Godot 4.7 — AudioServer
+- Source: https://docs.godotengine.org/en/4.7/classes/class_audioserver.html
+- Relevant behavior: `get_time_since_last_mix()` reports the relative time since the last audio mix; `get_time_to_next_mix()` reports the relative time until the next mix. `get_driver_name()` identifies the active driver, and headless mode uses the Dummy driver.
+- Design decision: after stopping and clearing the player, wait for an observed mix-age reset rather than assuming a fixed number of SceneTree frames is sufficient.
+
+### Official Godot 4.7 — SceneTree
+- Source: https://docs.godotengine.org/en/4.7/classes/class_scenetree.html
+- Relevant behavior: `process_frame` is emitted immediately before Node `_process()` callbacks.
+- Design decision: retain the existing bounded 120-process-frame observation and two additional process frames for deferred cleanup. Keep each smoke-test process independent.
+
+### Cross-branch evidence and decision
+- PR #15's Godot 4.7.2 run [44478777582](https://github.com/Legioniz/LatchPoint/actions/runs/44478777582) completed, but its physics process emitted ObjectDB, MP3 playback/resource and StringName retention diagnostics after using only a fixed two-frame wait. Its boot process did not emit the same diagnostics.
+- PR #14's Godot 4.7.2 run [44255399262](https://github.com/Legioniz/LatchPoint/actions/runs/44255399262) observed a mix-age reset in both processes and emitted no matching retention diagnostics.
+- Both branches use the same production `AUDIO.gd` blob (`bbfc914556569a979a71c3a313cb4fbb97829509`). This points toward a test-harness synchronization difference, but does not by itself prove the complete root cause.
+- Integration decision: combine PR #14's shared verifier with PR #15's settings lifecycle test. Keep production audio/settings scripts unchanged and verify the combined tree in one fresh Godot 4.7.2 run.
+
+### Scope and licensing
+- Official Godot 4.7 documentation is used as API reference. Existing project-owned test code is being integrated; no external source code, audio, art, levels or characters are copied.
+- Commercial/indie gameplay comparisons are not applicable to this engine-lifecycle and test-integration objective.
 
 
-## 2026-12-25 — Collision-layer contract and shared audio shutdown verification
-
-### Collision layer/mask contract
-- Godot 4.7 CollisionObject2D: https://docs.godotengine.org/en/4.7/classes/class_collisionobject2d.html
-- A collision layer describes where an object exists; a collision mask describes what it scans. The real gameplay scene is tested so each enabled StaticBody2D platform has a non-zero layer and overlaps the player's collision mask.
-- The player controller, collision geometry and project settings are unchanged by this assertion. It covers current static platforms only.
-
-### Audio shutdown lifecycle
-- Godot 4.7 AudioServer: https://docs.godotengine.org/en/4.7/classes/class_audioserver.html
-- The shared test-only helper observes a reset in `AudioServer.get_time_since_last_mix()` after AudioStreamPlayer shutdown, with a bounded frame wait and two additional process frames for deferred cleanup.
-- The helper is run independently in physics and boot smoke-test processes. It checks playback/stream state, but a mix-age reset is a synchronization observation rather than a direct reference-count assertion. Full process logs must still be inspected for ObjectDB/resource/MP3/StringName diagnostics.
-- This combined integration uses headless Godot 4.7.2's Dummy audio driver; native desktop playback remains unverified.
+### Combined integration verification — 2026-11-20
+- Godot 4.7.2 run [44689407205](https://github.com/Legioniz/LatchPoint/actions/runs/44689407205) passed on the combined branch. Physics observed the Dummy-driver mix reset after 7 process frames (44,100 Hz; initial next-mix estimate 0.0432 s); boot observed it after 9 frames (44,100 Hz; initial estimate 0.0612 s).
+- The complete verbose job log contained no retained ObjectDB, MP3 playback/resource, or StringName diagnostics after either process. This supports the test-harness synchronization hypothesis but does not establish every internal ownership detail.
+- The Node.js 20 deprecation notice from actions/checkout@v4 is a separate CI maintenance warning tracked by PR #11.
 
 
-## 2026-12-25 — Keyboard/controller focus and menu navigation
+## 2026-11-21 — Keyboard/controller focus and menu navigation
 
 ### Official Godot 4.7 — Keyboard/Controller Navigation and Focus
 - Source: https://docs.godotengine.org/en/4.7/tutorials/ui/gui_navigation.html
-- Built-in `ui_up`, `ui_down` and focus-navigation actions drive Control navigation. Initial focus can be assigned with `Control.grab_focus()`; defer it until the control is in the SceneTree. Explicit focus neighbors make directional order deterministic.
-- Project decision: assign deferred initial focus to Play, New Game and the Music slider; use explicit vertical paths for visible control sequences; keep disabled Load Game non-focusable. The pause overlay focuses Resume and releases focus on close.
+- Relevant findings: built-in `ui_up`, `ui_down`, `ui_focus_next` and related actions drive Control focus navigation; focus neighbors define directional navigation; a control can lose focus when hidden; initial focus should be assigned with `Control.grab_focus()`, deferred until the scene is ready.
+- Design decisions: assign initial focus with `grab_focus.call_deferred()`; define explicit vertical neighbors for the current vertically arranged controls; do not repurpose UI navigation actions for gameplay input.
 
 ### Official Godot 4.7 — Control
 - Source: https://docs.godotengine.org/en/4.7/classes/class_control.html
-- A Control can receive keyboard/controller focus only when its focus mode allows it. `FOCUS_ALL` enables keyboard/controller focus; `FOCUS_NONE` excludes the control.
-- Project decision: pause menu controls use `FOCUS_ALL`; the unavailable Load Game control remains `FOCUS_NONE`.
+- Relevant findings: only one Control owns GUI focus at a time; `grab_focus()` transfers focus; `FOCUS_ALL` permits keyboard/controller navigation while `FOCUS_NONE` prevents focusing; focus neighbors can be configured through NodePaths.
+- Design decisions: change the pause menu's three buttons from explicit `FOCUS_NONE` to `FOCUS_ALL`; focus Resume whenever the pause overlay opens; release pause-menu focus when it closes; keep the unavailable Load button disabled and non-focusable.
 
 ### Open-source reference — Godot Demo Projects UI Accessibility
 - Source: https://github.com/godotengine/godot-demo-projects/tree/master/gui/accessibility
-- The repository's `LICENSE.md` declares MIT. This sample was inspected as an architectural reference only; no source code, scenes, text, icons, fonts or assets were copied.
+- License: repository `LICENSE.md` declares MIT; the sample is an official GDScript UI-accessibility demonstration.
+- Finding: the project provides a maintained Godot 4.7 reference for accessible UI controls and focus-aware interfaces.
+- Use: architectural/reference inspection only. No source code, scenes, text, icons, fonts or other assets were copied.
 
-### Verification boundary
-- Deterministic headless tests dispatch keyboard events through the viewport and verify focus ownership, navigation, pause entry and resume activation.
-- Headless event simulation does not verify physical gamepad hardware, mouse usability, visible focus styling or native desktop presentation. Those checks remain pending.
+### Scope and design decision
+- The current task is a bounded usability fix for the existing menu flow, not a new gameplay mechanic. Commercial/indie game comparisons are not applicable to this generic engine UI-focus correction.
+- Keep the existing scene composition and visual layout. Add initial focus and explicit vertical focus neighbors only; defer responsive-layout redesign and native gamepad testing.
+- Add deterministic boot-smoke assertions by dispatching keyboard events through the viewport. Headless input simulation does not replace physical keyboard/gamepad or native desktop visual verification.
+- No new dependencies, input actions, runtime autoloads, gameplay behavior, assets or third-party code are introduced.
 
 
-## 2026-12-25 — Default gamepad confirm/cancel actions
+## 2026-11-22 — Default gamepad confirm/cancel actions
 
 ### Official Godot 4.7 — InputEventJoypadButton
 - Source: https://docs.godotengine.org/en/4.7/classes/class_inputeventjoypadbutton.html
-- Use standardized JoyButton identifiers for controller input rather than platform-specific raw button numbers.
+- Relevant behavior: `InputEventJoypadButton` represents a gamepad button press or release and exposes a standardized JoyButton index.
+- Design decision: use Godot's standardized `JOY_BUTTON_A` and `JOY_BUTTON_B` identifiers instead of platform-specific raw button numbers.
 
 ### Official Godot 4.7 — Controllers, gamepads and joysticks
 - Source: https://docs.godotengine.org/en/4.7/tutorials/inputs/controllers_gamepads_joysticks.html
-- Keep directional navigation on the built-in `ui_up`/`ui_down` actions. D-pad and left-stick navigation already work through those actions; add only the missing confirm/cancel bindings.
+- Relevant behavior: use InputMap actions for universal input and account for controller-specific mapping behavior. D-pad and analog-stick navigation can share UI actions.
+- Design decision: keep menu navigation on the existing built-in `ui_up`/`ui_down` actions and add only the missing confirm/cancel bindings.
 
-### Godot 4.7-stable InputMap defaults
+### Godot 4.7-stable engine InputMap defaults
 - Source: https://github.com/godotengine/godot/blob/4.7-stable/core/input/input_map.cpp
-- The built-in `ui_accept` defaults include Enter, keypad Enter and Space; `ui_cancel` defaults to Escape. The built-in directional actions include keyboard arrows, D-pad and left-stick events.
-- Project decision: declare Joypad A on `ui_accept` and Joypad B on `ui_cancel` in the project-level `[input]` section, preserving Enter/KP Enter/Space and Escape. Loading these defaults at project initialization avoids runtime InputMap mutation that was observed to clear Control focus in the headless boot test. No engine code is copied.
+- Relevant findings: the 4.7-stable built-in `ui_accept` defaults are Enter, keypad Enter and Space; `ui_cancel` defaults to Escape. Built-in `ui_up`/`ui_down` include keyboard arrows, D-pad buttons and left-stick Y-axis events. Therefore the existing focus navigation could move with a controller, but standard Joypad A/B were not configured to activate/cancel focused UI.
+- License: Godot engine source is MIT-licensed; source was inspected as an implementation reference only. No engine code was copied.
 
-### Verification boundary
-- Synthetic Joypad events verify InputMap and focused-Control behavior. They do not verify physical controller hardware, SDL mappings, analog dead zones or platform-specific button labels.
-
-
-## 2026-12-25 — Route gamepad confirm/cancel without mutating built-in InputMap
-
-- Godot 4.7 InputEvent: https://docs.godotengine.org/en/4.7/tutorials/inputs/inputevent.html
-- Godot's Input singleton can feed an InputEventAction back into the input queue with `Input.parse_input_event()`.
-- Project decision: keep the engine-provided `ui_accept` and `ui_cancel` mappings unchanged. A small autoload translates Joypad A and B button events into the corresponding existing action events, preserving keyboard bindings and avoiding runtime changes to Control focus state.
-- The handler is active while the SceneTree is paused so Joypad B can resume or cancel from pause UI.
-- The boot smoke test verifies that Joypad A/B are not registered as duplicate built-in InputMap entries, D-pad navigation remains on built-in actions, and the synthetic Joypad A/B input activates the intended focused controls.
-- This is controller-input plumbing; no third-party source/assets are copied.
+### Scope, compatibility and design decision
+- Add an all-device Joypad A event to `ui_accept` and Joypad B to `ui_cancel` through a dedicated `UIInput.gd` autoload that initializes before the main scene.
+- Preserve all existing action events and avoid duplicate global-device mappings. Do not override the existing D-pad/analog navigation mappings.
+- Test with synthetic `InputEventJoypadButton` events in the boot smoke test. This verifies InputMap and focused-Control behavior but is not a substitute for a physical controller test.
+- This is a generic UI input mapping correction; commercial/indie gameplay comparisons are not applicable. No third-party code, assets, levels, characters, audio or text are reused.
 
 
-## 2026-12-25 — Scene-local gamepad UI action routing
+## 2026-11-24 — Responsive layout for the existing menu flow
 
-- Godot 4.7 InputEvent: https://docs.godotengine.org/en/4.7/tutorials/inputs/inputevent.html
-- Godot supports dispatching a programmatically constructed `InputEventAction` with `Input.parse_input_event()`.
-- Project decision: each interactive scene root (main menu, new/load, options and gameplay) owns a `UIInputRouter` child. It maps Joypad A/B to existing `ui_accept`/`ui_cancel` action events; it does not modify the built-in InputMap.
-- The router is always-process so Joypad B can resume/cancel while the gameplay tree is paused. This avoids runtime built-in InputMap mutation, which the initial main-based experiment showed could clear focus in the boot test.
-- No third-party code/assets are reused.
+### Official Godot 4.7 — Using Containers
+- Source: https://docs.godotengine.org/en/4.7/tutorials/ui/gui_containers.html
+- Findings: Container nodes take ownership of child Control positioning; VBoxContainer stacks controls vertically, size flags determine horizontal sizing, and containers can be nested for layouts that adapt when their parent resizes.
+- Design decision: use VBoxContainer for the main, new/load and options roots, and a full-rect VBoxContainer inside the pause overlay. Center the vertical groups, use a 16-pixel outer inset, a 280-pixel minimum content width and explicit control minimum heights. Keep the pause ColorRect full-rect and outside the button container so it continues to cover the viewport.
 
+### Official Godot 4.7 — Size and Anchors
+- Source: https://docs.godotengine.org/en/4.7/tutorials/ui/size_and_anchors.html
+- Findings: anchors are proportional to the parent rect while offsets act as pixel margins; this supports a full-rect menu container with consistent safe insets across viewport sizes.
+- Design decision: keep the menu container anchored to all four viewport edges and apply 16-pixel offsets. Child controls use container sizing rather than absolute positions.
 
-## 2026-12-25 — Script-level gamepad UI action routing
-
-- Godot 4.7 InputEvent: https://docs.godotengine.org/en/4.7/tutorials/inputs/inputevent.html
-- Godot supports dispatching a programmatically constructed `InputEventAction` with `Input.parse_input_event()`.
-- Project decision: use a shared static helper from each existing scene-root script (main menu, new/load, options and gameplay) to route Joypad A/B to `ui_accept`/`ui_cancel`. Avoid autoloads, additional Control/Node children and mutation of built-in InputMap entries because those earlier approaches regressed automatic GUI focus in the actual headless test.
-- The gameplay root remains input-active while paused so Joypad B can resume/cancel.
-- No third-party code/assets are reused.
+### Scope, compatibility and licensing
+- This is a generic menu-layout correction, not a gameplay mechanic. Commercial/indie game comparisons are not applicable; no game-specific interaction pattern is being adopted.
+- Preserve existing scene names, signal targets, focus order, initial-focus behavior, input actions, disabled Load state, settings/audio scripts and scene transitions. The pause buttons move under MenuItems, so the pause controller and its regression test paths are updated together.
+- Add a deterministic SubViewport layout test for 320x480, 640x360 and 1280x720. It checks every interactive/menu content control stays within the viewport and that the selected controls do not overlap. This is automated geometry validation, not a substitute for native desktop, touch or physical-controller visual testing.
+- Official Godot documentation is used as an API/design reference. No third-party code, assets, fonts, audio, levels or text are copied; no new dependencies are introduced.
