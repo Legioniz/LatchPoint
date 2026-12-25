@@ -269,3 +269,12 @@ These are alternative patterns, not a feature checklist. The current LatchPoint 
 - Pin external actions to immutable full commit SHAs with release labels.
 - Preserve minimal `contents: read` permissions and the existing Godot 4.7.2 import/parse/physics/boot checks.
 - Add future smoke-test steps to this single canonical workflow rather than create overlapping workflows.
+
+
+## 2026-12-25 — Godot imported-resource metadata and audio asset audit
+
+- Godot 4.7 Import Process: https://docs.godotengine.org/en/4.7/tutorials/assets_pipeline/import_process.html
+- The source MP3s are stored at the repository root. The three sidecars previously pointed to a nonexistent `res://MUSIC/` directory; only the `deps/source_file` entries were corrected.
+- The smoke test loads all four sidecars (`Project_bullshit.mp3`, `Tung.mp3`, `maj.mp3`, `yi.mp3`), checks the exact expected source path and verifies the source exists.
+- The binary audio assets, import parameters, UIDs and destination paths are unchanged. The generic historical upload message does not establish source, rights holder or license for the three additional tracks. Preserve them; obtain provenance/permission before release or redistribution.
+- No third-party audio or code was copied or reused.
