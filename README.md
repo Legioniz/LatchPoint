@@ -1,40 +1,51 @@
 # LatchPoint
 
-**LatchPoint** is an early 2D platform-game prototype built with Godot Engine 4.7. The repository contains a player scene and movement script, a test environment, menu/pause/options scenes, audio-control scripts, and imported visual/audio assets.
+**LatchPoint** is an early 2D platform-game prototype built with Godot Engine 4.7. The repository contains a player scene and movement controller, platform test environment, menu/pause/options scenes, audio controls, and imported visual/audio assets. The definitive gameplay loop is still being established; major mechanics should remain evidence-led and scoped to a clear player experience.
 
 ## Open the project
 
-1. Install Godot **4.7**.
+1. Install Godot **4.7** (standard build; the project uses GDScript).
 2. Clone or download this repository.
 3. Open the repository's `project.godot` file in the Godot Project Manager.
-4. Run the configured main scene from the editor.
+4. Let Godot import the resources, then run the configured main scene.
 
-The project currently uses the Godot Forward+ renderer and its built-in input actions.
+The project currently uses the Godot Forward+ renderer and built-in input actions.
 
 ## Current controls
 
-| Action | Input action |
+| Action | Input |
 |---|---|
-| Move left | `ui_left` |
-| Move right | `ui_right` |
-| Jump | `ui_accept` (typically Space or Enter, depending on the active input map) |
+| Move left / right | `ui_left` / `ui_right` |
+| Jump | `ui_accept` (typically Space or Enter) |
+| Pause / resume | `ui_cancel` (Escape by default) |
+| Menu navigation | `ui_up` / `ui_down`, then `ui_accept` / `ui_cancel` |
 
-The player is a `CharacterBody2D` with gravity and floor-based jump handling. The main test scene includes a follow camera with smoothing and simple collision geometry.
+Review **Project Settings → Input Map** for the active bindings.
 
 ## Included systems
 
-- Main menu, pause menu, and options menu scenes.
-- Separate scripts for audio and music controls.
-- Player scene and a basic 2D movement controller.
-- Imported character, background, icon, and audio assets.
+- Main menu, New Game / Load Game screen, options screen and pause menu.
+- Player `CharacterBody2D` controller with configurable horizontal acceleration, friction, gravity and jump velocity.
+- Follow camera with smoothing and static platform collision geometry.
+- Audio autoload, music controls and fullscreen/windowed display handling.
+- Headless scene, movement, physics and boot regression tests.
 
-## Current status and limitations
+Load Game remains disabled until a real save/load flow exists. The project is a prototype, not a finished or release-ready game.
 
-This is a prototype, not a finished game or release-ready platformer. The player movement script is still in progress; its horizontal movement calculations currently contain overlapping logic that should be consolidated before movement is treated as final. Scene layout, controls, audio, and imported assets may change as development continues.
+## Development and validation
 
-No automated test suite or exported game build is included in the current repository.
+Read [DEVELOPMENT_PLAYBOOK.md](DEVELOPMENT_PLAYBOOK.md) before substantial changes. Use [IMPROVEMENT_BACKLOG.md](IMPROVEMENT_BACKLOG.md) for priorities, [IMPROVEMENT_LOG.md](IMPROVEMENT_LOG.md) for completed work, [RESEARCH_REGISTER.md](RESEARCH_REGISTER.md) for technical/design references, and [TESTING_GUIDE.md](TESTING_GUIDE.md) for repeatable checks.
+
+The repository includes a headless physics smoke test at `tests/physics_smoke_test.gd` and a GitHub Actions workflow at `.github/workflows/godot-validation.yml`. A successful test exit is necessary but does not replace manual playtesting, visual review or target-hardware verification.
+
+Run the baseline checks from the project root:
+
+```sh
+godot --headless --editor --path . --import
+godot --headless --path . --script res://tests/physics_smoke_test.gd
+godot --headless --path . --script res://tests/boot_smoke_test.gd
+```
 
 ## Repository hygiene
 
-Godot's generated `.godot/` cache and Android export output are ignored. Keep editor caches, local logs, and operating-system metadata out of commits. Preserve the `.uid` and `.import` files that belong to project assets.
-
+Godot's generated `.godot/` cache and Android export output are ignored. Keep editor caches, local logs and operating-system metadata out of commits. Preserve the `.uid` and `.import` files that belong to project assets.
