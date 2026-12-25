@@ -21,7 +21,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func toggle_menu() -> void:
-	get_tree().paused = not get_tree().paused
+	var should_pause := not get_tree().paused
+	get_tree().paused = should_pause
 	visible = should_pause
 
 	if should_pause:
