@@ -6,8 +6,13 @@
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_of7fa"]
 size = Vector2(122, 123)
+[ext_resource type="Script" path="res://UIInputRouter.gd" id="ui_input_router"]
+
 
 [node name="Main" type="Node2D" unique_id=430915198]
+
+[node name="UIInputRouter" type="Node" parent="."]
+script = ExtResource("ui_input_router")
 position = Vector2(507, 179)
 
 [node name="Player" parent="." unique_id=903051167 instance=ExtResource("1_f6udf")]

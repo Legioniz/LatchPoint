@@ -342,3 +342,12 @@ These are alternative patterns, not a feature checklist. The current LatchPoint 
 - The handler is active while the SceneTree is paused so Joypad B can resume or cancel from pause UI.
 - The boot smoke test verifies that Joypad A/B are not registered as duplicate built-in InputMap entries, D-pad navigation remains on built-in actions, and the synthetic Joypad A/B input activates the intended focused controls.
 - This is controller-input plumbing; no third-party source/assets are copied.
+
+
+## 2026-12-25 — Scene-local gamepad UI action routing
+
+- Godot 4.7 InputEvent: https://docs.godotengine.org/en/4.7/tutorials/inputs/inputevent.html
+- Godot supports dispatching a programmatically constructed `InputEventAction` with `Input.parse_input_event()`.
+- Project decision: each interactive scene root (main menu, new/load, options and gameplay) owns a `UIInputRouter` child. It maps Joypad A/B to existing `ui_accept`/`ui_cancel` action events; it does not modify the built-in InputMap.
+- The router is always-process so Joypad B can resume/cancel while the gameplay tree is paused. This avoids runtime built-in InputMap mutation, which the initial main-based experiment showed could clear focus in the boot test.
+- No third-party code/assets are reused.

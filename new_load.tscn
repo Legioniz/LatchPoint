@@ -1,8 +1,13 @@
 [gd_scene format=3 uid="uid://34e45vg1kdii"]
 
 [ext_resource type="Script" uid="uid://c4xhy7jptsv6m" path="res://new_load.gd" id="1_p47oy"]
+[ext_resource type="Script" path="res://UIInputRouter.gd" id="ui_input_router"]
+
 
 [node name="New_Load" type="Control" unique_id=937797107]
+
+[node name="UIInputRouter" type="Node" parent="."]
+script = ExtResource("ui_input_router")
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

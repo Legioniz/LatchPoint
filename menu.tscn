@@ -21,8 +21,13 @@ func _on_options_button_pressed() -> void:
 func _on_quit_button_pressed() -> void:
 	get_tree().quit()
 "
+[ext_resource type="Script" path="res://UIInputRouter.gd" id="ui_input_router"]
+
 
 [node name="Menu" type="Control" unique_id=113734186]
+
+[node name="UIInputRouter" type="Node" parent="."]
+script = ExtResource("ui_input_router")
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

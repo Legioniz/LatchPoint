@@ -14,8 +14,13 @@ thickness = 8
 
 [sub_resource type="StyleBoxLine" id="StyleBoxLine_3fq0w"]
 color = Color(0.8173105, 0.16274187, 0.32896376, 1)
+[ext_resource type="Script" path="res://UIInputRouter.gd" id="ui_input_router"]
+
 
 [node name="Options Menu" type="Control" unique_id=485954888]
+
+[node name="UIInputRouter" type="Node" parent="."]
+script = ExtResource("ui_input_router")
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

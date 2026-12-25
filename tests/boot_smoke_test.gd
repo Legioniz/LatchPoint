@@ -131,6 +131,9 @@ func _check_keyboard_focus(main_menu: Control) -> bool:
 	await process_frame
 	await process_frame
 
+	if new_load_menu.get_node_or_null("UIInputRouter") == null:
+		push_error("New/load menu is missing its scene-local gamepad input router.")
+		passed = false
 	var new_button := new_load_menu.get_node_or_null("New") as Button
 	var load_button := new_load_menu.get_node_or_null("Load") as Button
 	if new_button == null or load_button == null:
@@ -164,6 +167,9 @@ func _check_keyboard_focus(main_menu: Control) -> bool:
 	await process_frame
 	await process_frame
 
+	if options_menu.get_node_or_null("UIInputRouter") == null:
+		push_error("Options menu is missing its scene-local gamepad input router.")
+		passed = false
 	var volume_slider := options_menu.get_node_or_null("HSlider") as HSlider
 	var fullscreen_toggle := options_menu.get_node_or_null("Resolution") as CheckButton
 	var return_button := options_menu.get_node_or_null("Button") as Button
