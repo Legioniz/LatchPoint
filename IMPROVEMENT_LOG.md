@@ -246,3 +246,15 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - Keep issue #3 open until the stack reaches main and a main-based run confirms clean shutdown. PR #12 sidecars and PR #13 high-speed probes are not in PR #16.
 - Do not copy the current testing guide into PR #10 yet: its commands describe Settings/audio helper files absent from PR #10's base. Synchronize it after the feature/test stack is reconciled.
 - Main remains unchanged at `097da44e4ad3fb2a3f1e762034855ef46cffdac4`; its branch listing reports `protected=false`. No settings were changed.
+
+
+## 2026-12-25 — Canonical branch-wide GitHub Actions workflow integrated
+
+**Objective:** remove the branch-filter gap and Node.js 20 action-runtime warning from the default validation workflow.
+
+- Replaced prefix allowlists with catch-all `**` push and pull-request base filters so nested feature, fix, docs, quality and CI branches are covered.
+- Pinned `actions/checkout` to `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1, Node 24) and `chickensoft-games/setup-godot` to `ac93246ea68518a384c1c280a496e5989341f2f6` (v2.4.3, Node 24).
+- Kept least-privilege workflow permissions (`contents: read`) and the Godot 4.7.2 import, tracked-GDScript parse, physics and boot smoke-test commands.
+- The original PR branch run [43570241492](https://github.com/Legioniz/LatchPoint/actions/runs/43570241492) passed its Godot tests without a Node 20 deprecation warning, but it predated the later settings, gamepad, responsive-layout, physics-stack and interaction changes.
+- **Current integration evidence:** pending a fresh Godot 4.7.2 workflow run from the updated main-based feature stack. The workflow will be expanded to include all shipping interaction/layout smoke tests before final acceptance.
+- No third-party code, gameplay logic, scenes, project settings or assets were copied/changed by this workflow update. The upstream actions are MIT-licensed; no action source is vendored into the game.
