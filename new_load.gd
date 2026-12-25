@@ -20,4 +20,5 @@ func _on_load_pressed() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	UIInputRouter.route_event(event)
+	if UIInputRouter.route_event(event):
+		get_viewport().set_input_as_handled()
