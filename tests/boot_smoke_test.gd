@@ -242,16 +242,12 @@ func _check_keyboard_focus(main_menu: Control) -> bool:
 
 
 func _check_gamepad_ui_navigation(main_menu: Control) -> bool:
-	if root.get_node_or_null("UIInput") == null:
-		push_error("Gamepad UI input autoload was not initialized.")
-		return false
-
 	var passed := true
 	if not _has_global_joypad_binding(&"ui_accept", JOY_BUTTON_A):
-		push_error("The built-in ui_accept action is missing its all-device Joypad A binding.")
+		push_error("The project ui_accept action is missing its all-device Joypad A binding.")
 		passed = false
 	if not _has_global_joypad_binding(&"ui_cancel", JOY_BUTTON_B):
-		push_error("The built-in ui_cancel action is missing its all-device Joypad B binding.")
+		push_error("The project ui_cancel action is missing its all-device Joypad B binding.")
 		passed = false
 	if not _has_key_binding(&"ui_accept", KEY_SPACE):
 		push_error("Adding gamepad input removed the built-in keyboard ui_accept binding.")

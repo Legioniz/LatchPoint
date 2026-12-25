@@ -328,7 +328,7 @@ These are alternative patterns, not a feature checklist. The current LatchPoint 
 ### Godot 4.7-stable InputMap defaults
 - Source: https://github.com/godotengine/godot/blob/4.7-stable/core/input/input_map.cpp
 - The built-in `ui_accept` defaults include Enter, keypad Enter and Space; `ui_cancel` defaults to Escape. The built-in directional actions include keyboard arrows, D-pad and left-stick events.
-- Project decision: add all-device Joypad A to `ui_accept` and Joypad B to `ui_cancel` through `UIInput.gd`; preserve existing keyboard/user events and avoid duplicate global-device bindings. No engine code is copied.
+- Project decision: declare Joypad A on `ui_accept` and Joypad B on `ui_cancel` in the project-level `[input]` section, preserving Enter/KP Enter/Space and Escape. Loading these defaults at project initialization avoids runtime InputMap mutation that was observed to clear Control focus in the headless boot test. No engine code is copied.
 
 ### Verification boundary
 - Synthetic Joypad events verify InputMap and focused-Control behavior. They do not verify physical controller hardware, SDL mappings, analog dead zones or platform-specific button labels.
