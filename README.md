@@ -29,6 +29,7 @@ Review **Project Settings → Input Map** for the active bindings.
 - Follow camera with smoothing and static platform collision geometry.
 - Audio autoload, music controls and fullscreen/windowed display handling.
 - Headless scene, movement, physics and boot regression tests.
+- The fullscreen toggle restores native window decorations when returning to windowed mode.
 
 Load Game remains disabled until a real save/load flow exists. The project is a prototype, not a finished or release-ready game.
 
@@ -36,14 +37,14 @@ Load Game remains disabled until a real save/load flow exists. The project is a 
 
 Read [DEVELOPMENT_PLAYBOOK.md](DEVELOPMENT_PLAYBOOK.md) before substantial changes. Use [IMPROVEMENT_BACKLOG.md](IMPROVEMENT_BACKLOG.md) for priorities, [IMPROVEMENT_LOG.md](IMPROVEMENT_LOG.md) for completed work, [RESEARCH_REGISTER.md](RESEARCH_REGISTER.md) for technical/design references, and [TESTING_GUIDE.md](TESTING_GUIDE.md) for repeatable checks.
 
-The repository includes a headless physics smoke test at `tests/physics_smoke_test.gd` and a GitHub Actions workflow at `.github/workflows/godot-validation.yml`. A successful test exit is necessary but does not replace manual playtesting, visual review or target-hardware verification.
+The repository includes a headless physics smoke test at `tests/physics_smoke_test.gd` and a GitHub Actions workflow at `.github/workflows/godot-validation.yml`. The boot smoke test checks menu loading and verifies that switching back to windowed mode restores window decorations. A successful test exit is necessary but does not replace manual playtesting, visual review or target-hardware verification.
 
-Run the baseline checks from the project root:
+Run the checks from the project root:
 
 ```sh
 godot --headless --editor --path . --import
-godot --headless --path . --script res://tests/physics_smoke_test.gd
-godot --headless --path . --script res://tests/boot_smoke_test.gd
+godot --headless --path . --verbose --script res://tests/physics_smoke_test.gd
+godot --headless --path . --verbose --script res://tests/boot_smoke_test.gd
 ```
 
 ## Repository hygiene
