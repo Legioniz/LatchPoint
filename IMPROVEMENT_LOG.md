@@ -296,10 +296,10 @@ Each completed cycle records its purpose, affected files, sources, verification 
 
 ## 2026-12-25 — Add gamepad confirm/cancel actions to menu navigation
 
-- Added project-level Input Map events for Joypad A (`ui_accept`) and Joypad B (`ui_cancel`) alongside the built-in Enter/KP Enter/Space and Escape keyboard bindings. The mappings are loaded before the main scene and do not mutate the InputMap at runtime.
+- Added a `UIInput.gd` autoload that routes hardware Joypad A/B button events into Godot's existing `ui_accept`/`ui_cancel` action events. It does not modify built-in InputMap entries, so existing focus and keyboard bindings remain untouched. The autoload processes input while the game is paused.
 - Kept menu direction on Godot's built-in `ui_up` / `ui_down` actions, so D-pad and left-stick focus navigation stays consistent with the explicit focus neighbors.
 - Extended the boot smoke test with synthetic D-pad/A/B events across main, new/load, options and pause menus. It verifies the disabled Load control stays skipped, Joypad B toggles pause, and Joypad A activates Resume.
-- The original PR run [44997848266](https://github.com/Legioniz/LatchPoint/actions/runs/44997848266) passed the gamepad tests on its earlier stack. The first main-based attempt revealed that runtime InputMap mutation cleared Control focus. Moving the Joypad A/B events into the project-level Input Map avoids runtime mutation; current-main validation is pending.
+- The original PR run [44997848266](https://github.com/Legioniz/LatchPoint/actions/runs/44997848266) passed the gamepad tests on its earlier stack. Two main-based approaches that modified built-in InputMap actions caused Control focus regressions; the final implementation forwards Joypad A/B as InputEventAction events without changing the built-in mappings. Current validation is pending.
 - Physical controller/SDL mapping and platform-specific button labelling remain manual checks. No gameplay movement bindings or gameplay behavior changed.
 
 **PR:** [#18](https://github.com/Legioniz/LatchPoint/pull/18).

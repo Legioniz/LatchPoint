@@ -165,3 +165,8 @@ godot --headless --path . --verbose --script res://tests/boot_smoke_test.gd
 ```
 
 The project-level Input Map defines controller defaults before scene focus is established. Synthetic events verify InputMap and Control behavior, not physical controller hardware, SDL mappings, analog dead zones or button labelling. Verify those on supported target controllers before declaring controller UX complete. Historical PR branch run [44997848266](https://github.com/Legioniz/LatchPoint/actions/runs/44997848266) passed this suite; current main-based CI is required after integration.
+
+
+## Gamepad UI action routing
+
+`UIInput.gd` forwards standardized Joypad A/B button events into Godot's existing `ui_accept` and `ui_cancel` action stream using `InputEventAction`. It does not mutate the built-in InputMap. The autoload remains active while paused so Joypad B can resume/cancel. The boot test uses synthetic joypad events to verify the path; physical controller and SDL mapping tests remain manual.

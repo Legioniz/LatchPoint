@@ -243,11 +243,8 @@ func _check_keyboard_focus(main_menu: Control) -> bool:
 
 func _check_gamepad_ui_navigation(main_menu: Control) -> bool:
 	var passed := true
-	if not _has_global_joypad_binding(&"ui_accept", JOY_BUTTON_A):
-		push_error("The project ui_accept action is missing its all-device Joypad A binding.")
-		passed = false
-	if not _has_global_joypad_binding(&"ui_cancel", JOY_BUTTON_B):
-		push_error("The project ui_cancel action is missing its all-device Joypad B binding.")
+	if not InputMap.has_action("ui_accept") or not InputMap.has_action("ui_cancel"):
+		push_error("Godot's built-in UI accept/cancel actions must remain available.")
 		passed = false
 	if not _has_key_binding(&"ui_accept", KEY_SPACE):
 		push_error("Adding gamepad input removed the built-in keyboard ui_accept binding.")
@@ -255,11 +252,11 @@ func _check_gamepad_ui_navigation(main_menu: Control) -> bool:
 	if not _has_key_binding(&"ui_cancel", KEY_ESCAPE):
 		push_error("Adding gamepad input removed the built-in keyboard ui_cancel binding.")
 		passed = false
-	if _count_global_joypad_bindings(&"ui_accept", JOY_BUTTON_A) != 1:
-		push_error("The global Joypad A ui_accept binding is duplicated.")
+	if _count_global_joypad_bindings(&"ui_accept", JOY_BUTTON_A) != 0:
+		push_error("Joypad A should be routed without mutating the built-in ui_accept InputMap.")
 		passed = false
-	if _count_global_joypad_bindings(&"ui_cancel", JOY_BUTTON_B) != 1:
-		push_error("The global Joypad B ui_cancel binding is duplicated.")
+	if _count_global_joypad_bindings(&"ui_cancel", JOY_BUTTON_B) != 0:
+		push_error("Joypad B should be routed without mutating the built-in ui_cancel InputMap.")
 		passed = false
 
 	var start_button := main_menu.get_node_or_null("StartButton") as Button

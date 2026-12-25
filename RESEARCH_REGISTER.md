@@ -332,3 +332,13 @@ These are alternative patterns, not a feature checklist. The current LatchPoint 
 
 ### Verification boundary
 - Synthetic Joypad events verify InputMap and focused-Control behavior. They do not verify physical controller hardware, SDL mappings, analog dead zones or platform-specific button labels.
+
+
+## 2026-12-25 — Route gamepad confirm/cancel without mutating built-in InputMap
+
+- Godot 4.7 InputEvent: https://docs.godotengine.org/en/4.7/tutorials/inputs/inputevent.html
+- Godot's Input singleton can feed an InputEventAction back into the input queue with `Input.parse_input_event()`.
+- Project decision: keep the engine-provided `ui_accept` and `ui_cancel` mappings unchanged. A small autoload translates Joypad A and B button events into the corresponding existing action events, preserving keyboard bindings and avoiding runtime changes to Control focus state.
+- The handler is active while the SceneTree is paused so Joypad B can resume or cancel from pause UI.
+- The boot smoke test verifies that Joypad A/B are not registered as duplicate built-in InputMap entries, D-pad navigation remains on built-in actions, and the synthetic Joypad A/B input activates the intended focused controls.
+- This is controller-input plumbing; no third-party source/assets are copied.
