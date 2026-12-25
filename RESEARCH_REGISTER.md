@@ -246,3 +246,26 @@ These are alternative patterns, not a feature checklist. The current LatchPoint 
 ### Research scope and licensing
 - This is a small test-lifecycle integration review. A commercial/indie game comparison or gameplay postmortem would not inform the AudioServer/SceneTree/ConfigFile behavior, so no such comparison was repeated.
 - Official Godot documentation was used as API reference only. No external code, music, art, scenes, characters or levels were copied; no third-party license or attribution obligation was introduced.
+
+
+## 2026-12-25 — GitHub Actions trigger coverage and Node 24 compatibility
+
+### Official GitHub Actions references
+- Workflow trigger and branch-filter semantics: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow
+  - `push.branches` filters apply to pushed branch refs; `pull_request.branches` filters apply to the pull request's target/base branch. The catch-all `**` avoids excluding nested branch names and stacked PR bases.
+- Secure action usage: https://docs.github.com/en/actions/reference/security/secure-use
+  - GitHub recommends pinning third-party actions to full-length commit SHAs.
+- Node.js 20 deprecation/removal notice: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+  - The repository's old `actions/checkout@v4` runs emitted a Node.js 20 deprecation notice in December 2026 workflows.
+
+### Action release verification and licenses
+- `actions/checkout` v7.0.1: https://github.com/actions/checkout/releases/tag/v7.0.1
+  - Pinned commit: `3d3c42e5aac5ba805825da76410c181273ba90b1`; action manifest declares Node 24; upstream license is MIT.
+- `chickensoft-games/setup-godot` v2.4.3: https://github.com/chickensoft-games/setup-godot/releases/tag/v2.4.3
+  - Pinned commit: `ac93246ea68518a384c1c280a496e5989341f2f6`; action manifest declares Node 24; upstream license is MIT.
+
+### Project decision
+- Use catch-all branch triggers for pushes and pull-request target branches.
+- Pin external actions to immutable full commit SHAs with release labels.
+- Preserve minimal `contents: read` permissions and the existing Godot 4.7.2 import/parse/physics/boot checks.
+- Add future smoke-test steps to this single canonical workflow rather than create overlapping workflows.
