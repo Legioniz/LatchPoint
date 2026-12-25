@@ -189,12 +189,6 @@ func _check_keyboard_focus(main_menu: Control) -> bool:
 	await process_frame
 	await process_frame
 
-	# Mirror the shipping gameplay root, which forwards controller UI actions while paused.
-	var gameplay_input_router := Node2D.new()
-	gameplay_input_router.set_script(load("res://Scene/main.gd"))
-	root.add_child(gameplay_input_router)
-	await process_frame
-
 	var pause_scene := load(PAUSE_MENU_PATH) as PackedScene
 	if pause_scene == null:
 		push_error("Pause menu could not be loaded for focus testing.")
@@ -341,6 +335,12 @@ func _check_gamepad_ui_navigation(main_menu: Control) -> bool:
 			passed = false
 
 	options_menu.queue_free()
+	await process_frame
+
+	# Mirror the shipping gameplay root, which forwards controller UI actions while paused.
+	var gameplay_input_router := Node2D.new()
+	gameplay_input_router.set_script(load("res://Scene/main.gd"))
+	root.add_child(gameplay_input_router)
 	await process_frame
 
 	var pause_scene := load(PAUSE_MENU_PATH) as PackedScene
