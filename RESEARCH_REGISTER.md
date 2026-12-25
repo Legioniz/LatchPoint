@@ -269,3 +269,12 @@ These are alternative patterns, not a feature checklist. The current LatchPoint 
 - Pin external actions to immutable full commit SHAs with release labels.
 - Preserve minimal `contents: read` permissions and the existing Godot 4.7.2 import/parse/physics/boot checks.
 - Add future smoke-test steps to this single canonical workflow rather than create overlapping workflows.
+
+
+## 2026-12-25 — Settings persistence and user-data storage
+
+- Godot 4.7 ConfigFile: https://docs.godotengine.org/en/4.7/classes/class_configfile.html. ConfigFile stores Variant values by section/key and requires an explicit save; missing values can use safe defaults.
+- Godot 4.7 data paths: https://docs.godotengine.org/en/4.7/tutorials/io/data_paths.html. `user://` is writable in exported projects; `res://` is a project resource path and may be read-only.
+- Store per-install preferences in `user://settings.cfg`, validate loaded types and numeric ranges, and keep them separate from future gameplay save slots.
+- The 0.5-second write debounce avoids disk writes on every slider event; pending settings are flushed when the Settings autoload exits.
+- Settings Menu Lite (https://github.com/godot-forge/settings-menu-lite-godot) was reviewed as an MIT-licensed architecture reference only; no code, scenes, UI or assets were copied. A ConfigFile settings tutorial was also reviewed; no article code was copied.

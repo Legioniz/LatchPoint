@@ -28,7 +28,8 @@ Review **Project Settings → Input Map** for the active bindings.
 - Player `CharacterBody2D` controller with configurable horizontal acceleration, friction, gravity and jump velocity.
 - Follow camera with smoothing and static platform collision geometry.
 - Audio autoload, music controls and fullscreen/windowed display handling.
-- Headless scene, movement, physics and boot regression tests.
+- Persisted Master, Music and SFX levels plus fullscreen preference in validated `user://settings.cfg`.
+- Headless scene, movement, physics, settings-persistence and boot regression tests.
 - Fullscreen/windowed switching restores native window decorations in windowed mode.
 
 Load Game remains disabled until a real save/load flow exists. The project is a prototype, not a finished or release-ready game.
