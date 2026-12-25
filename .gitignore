@@ -1,8 +1,3 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
-
-# Local and temporary files
-.DS_Store
-Thumbs.db
-*.log

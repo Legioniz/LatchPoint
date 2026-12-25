@@ -2,315 +2,302 @@
 
 Each completed cycle records its purpose, affected files, sources, verification evidence, remaining risks and PR/commit link. Unrun tests are explicitly marked as unverified.
 
-## 2026-11-09 — Foundation and integration repair (PR #1)
-
-**Goal:** make the existing 2D prototype more internally consistent, remove broken references and establish an accountable development process.
-
-### Gameplay and menus
-- Reworked `Scene/player.gd` so one horizontal velocity calculation applies acceleration and friction consistently; speed, acceleration, friction and jump velocity are configurable.
-- Routed New Game in `new_load.gd` to `res://Scene/main.tscn`.
-- Disabled Load Game until a real save system is available.
-- Replaced the placeholder title with LATCHPOINT.
-- Attached the pause menu to the gameplay scene and centralized pause/resume/return/quit callbacks.
-- Removed missing/unused pause button script dependencies.
-
-### Audio and settings
-- Corrected the autoload music path from a nonexistent `res://MUSIC/` folder to the MP3's committed root location.
-- Corrected the MP3 import sidecar source path.
-- Connected the music slider to the autoload's in-memory volume state so scene changes do not reset its value.
-- Made the fullscreen toggle reflect fullscreen versus windowed mode.
-
-### Missing resources and repository hygiene
-- Replaced the absent `bg/game_background_4/game_background_4.png` reference with a temporary built-in color background. Final art remains a backlog item.
-- Removed committed Git-internal files (`HEAD`, `config`, `index`, `FETCH_HEAD`, `COMMIT_EDITMSG`, `description`).
-- Removed confirmed unreferenced empty prototype files (`control.tscn`, `LP.tscn`, `node_2d.tscn`, `main_menu.gd`, `menu.gd`) and their UID sidecars where present.
-- Removed redundant button scripts after their handlers were consolidated into the owning menu controller.
-
-### Research and process
-- Added this playbook, backlog, research register and project README.
-- Added a headless scene/physics smoke test and GitHub Actions validation workflow.
-- Updated the recurring development instructions to require multi-source research, dependency inspection, physics/collision testing, CI log review, file-purpose auditing, and truthful ML/agent testing.
-
-### Verification status
-- Repository structure and affected scripts/scenes/resources were inspected through the GitHub connector.
-- Godot runtime is not installed in the current editing environment. The project has **not** yet been executed locally here.
-- The newly added CI workflow is intended to perform Godot 4.7.2 import, scene boot and deterministic floor-collision checks. Its result must be read from GitHub Actions before this PR is considered verified.
-- No ML model was trained or executed. The playbook defines ML-assisted exploration as a future, conditional test strategy; it is not represented as completed work.
-
-**PR:** https://github.com/Legioniz/LatchPoint/pull/1
-
-## 2026-11-13 — Core-loop reference comparison and backlog synchronization
-
-**Objective:** complete the research-agent portion of LP-DES-001 without inventing LatchPoint's product direction. The product-owner decision remains blocked.
-
-### Research completed
-- Compared three distinct player-experience patterns: authored course surprise in *Super Mario Bros. Wonder*, precision movement forgiveness in *Celeste*, and compact open exploration in *A Short Hike*.
-- Reviewed Nintendo's official developer interview, Maddy Thorson's developer-authored *Celeste* notes, Adam Robinson-Yu's GDC 2020 postmortem and the official *A Short Hike* description.
-- Rechecked Godot 4.7's CharacterBody2D guide and the MIT-licensed Godot demo-project repository as technical references.
-- Recorded scale/context, observations, LatchPoint relevance, trade-offs, licensing/IP notes and a neutral prototype-evaluation method in `RESEARCH_REGISTER.md`.
-- No game, level, mechanic, art, audio, code or text was copied.
-
-### Findings and decision
-- The references represent different loops, not interchangeable feature lists.
-- The current prototype has a CharacterBody2D, basic left/right/jump controls and static platforms, but no approved goal, fail state, reward loop, progression or signature mechanic.
-- The evidence does not justify selecting a course-based, precision-challenge, exploration or title-implied latching direction.
-- Recommended next design step: obtain the product owner's direction, then greybox one short slice around one repeated action, clear feedback, a goal/reward and a next decision. Proposed playtest questions are documented; no player test or metric was collected.
-
-### Repository-state synchronization
-- Updated `BOT_TASK_BOARD.md` to record that the core-loop research is prepared but the owner decision is still pending, and to reflect the current downstream PR work.
-- Updated `IMPROVEMENT_BACKLOG.md` to distinguish implementation verified on open downstream branches from work already integrated into `main`.
-- Recorded PR #6 settings persistence, PR #7 platform layer/mask coverage and PR #8 audio shutdown verification as downstream work, not as changes already present on `main`.
-- Current default-branch HEAD at inspection: `cc7b304d9636353c5de1a056955bd24168a4906c`.
-- PR #1 remains open/draft and GitHub reports it as not mergeable. Comparing its base to `main` showed the branch 52 commits ahead and 5 behind, with the merge base at `f7bb59d9ef9385a9f62c12c68b32d4ca11328f74`. Reconcile this integration state before merging any downstream work.
-- PR #6 uses `feature/player-movement-regression-tests` as its base. That branch is 25 commits ahead of `feature/gameplay-foundation`, and no open or closed PR with that branch as its head appeared in the current PR listing. Recover/review this parent integration path before merging PR #6 or its descendants.
-- Workflow variants are inconsistent: the foundation/docs branches push only on `main` and `feature/**`, while the inspected movement/settings/physics/audio descendants also include `fix/**`. None of the inspected versions includes `docs/**`, and all restrict pull-request events to `main`. Docs branches are not push-triggered, and stacked PRs targeting non-main branches do not receive pull-request-triggered checks. PR #8's fix-prefixed head is push-eligible under its own branch's workflow; run [43175060644](https://github.com/Legioniz/LatchPoint/actions/runs/43175060644) passed, but its event type was not available in the retrieved job details.
-- PR #8's Godot 4.7.2 workflow run [43175060644](https://github.com/Legioniz/LatchPoint/actions/runs/43175060644) completed successfully. The job log includes successful physics and boot smoke-test messages; the extracted log contains no matching ObjectDB/MP3 shutdown warning lines. Issue #3 remains open until the dependent change is integrated.
-
-### Verification and limitations
-- Documentation-only changes: `RESEARCH_REGISTER.md`, `IMPROVEMENT_BACKLOG.md`, `IMPROVEMENT_LOG.md` and `BOT_TASK_BOARD.md`.
-- No GDScript, scenes, project settings, assets or runtime architecture changed.
-- No Godot runtime, import, parser, physics or manual gameplay tests were run for this documentation-only cycle.
-- The current workflow's push filter does not include `docs/**`, and its pull-request filter targets `main`; no CI run is expected for this docs branch/stack.
-- No performance profiling or ML was performed.
-
-**Branch:** `docs/core-loop-reference-research` (based on `docs/daily-quality-management`). **Draft PR:** [#9](https://github.com/Legioniz/LatchPoint/pull/9), open and mergeable at last inspection; review/integration pending.
-
-
-## 2026-11-16 — Legacy Git metadata disposition audit
-
-**Objective:** complete LP-REPO-001 by determining whether the unassociated `automation/playability-baseline` ref can be safely cleaned up without destroying historical or contributor work.
-
-### Findings
-- The ref points to `f7bb59d9ef9385a9f62c12c68b32d4ca11328f74`; comparison with current `main` reports zero commits ahead and nine behind. It is the merge base of PR #1 and has no unique commits relative to main.
-- None of the 11 current PRs uses this branch as base or head.
-- Its root tree contains tracked `COMMIT_EDITMSG`, `FETCH_HEAD`, `HEAD`, `config`, `description` and binary `index` files. The text config contains the former repository URL but no credential in the inspected content. The binary index was not decoded.
-- Main's commit [9ce61c5](https://github.com/Legioniz/LatchPoint/commit/9ce61c5e014927aa3c90a14a0ea941e98823d42b) already removed `COMMIT_EDITMSG`, `FETCH_HEAD` and `HEAD`; PR #1 proposes removing `config`, `description` and `index` from the foundation tree.
-- Git's official layout documentation confirms that active metadata lives under `$GIT_DIR`; the root-level copies are tracked project blobs and do not configure the hosted repository.
-
-### Decision
-- Preserve the automation branch unchanged as a historical baseline and PR #1 merge-base reference.
-- Do not delete the branch, edit its metadata, or duplicate PR #1 cleanup without owner direction.
-- Recorded the disposition in the task board, issue register, research register and daily QA log. Posted a coordination comment on PR #10 before editing the existing quality branch.
-
-### Verification and limitations
-- Documentation-only; no Godot import/parser/scene/physics/audio/desktop/export test was relevant or run.
-- Re-fetched and reviewed the five updated Markdown files after committing.
-- No runtime code, scenes, assets, project settings, workflows, UIDs, import sidecars or other contributor branches changed. No branch was created/deleted and no PR was merged.
-- No performance measurements or ML experiments were performed.
-
-**Branch:** `quality/daily-audit-2026-11-13`  
-**PR:** [#10](https://github.com/Legioniz/LatchPoint/pull/10), existing draft PR extended with this audit.
-
-
-## 2026-11-17 — MP3 asset provenance audit (LP-AUD-001)
-
-**Objective:** make a bounded, non-destructive assessment of the retained audio files because the project license explicitly separates owner materials from third-party audio.
-
-### Findings
-- The 72-entry default-branch tree contains four root-level MP3s and four matching import sidecars.
-- Default-branch code search found `Project_bullshit.mp3` in `AUDIO.gd`; `Tung.mp3`, `maj.mp3` and `yi.mp3` appeared only in their own import sidecars. This is not a complete all-branch or dynamic-loader audit.
-- All four assets were added in one commit on 2026-08-23 by account `Codfyyy`, with message “Add files via upload”; no source, license or attribution was supplied in the commit metadata.
-- The current proprietary license does not establish rights in third-party audio. The sidecar path repair in PR #1 / PR #12 is separate from provenance.
-
-### Research and decision
-- Rechecked the Godot 4.7 Import Process documentation: source assets and companion `.import` configuration should remain in version control; generated `.godot/imported/` data is a local cache.
-- No external game, source code, sound or asset was copied. No gameplay reference research was needed for this repository-provenance task.
-- Preserve all MP3 binaries, UIDs and sidecars. Ask the asset owner to confirm source, rights holder, license/permission and intended use before any redistribution or removal.
-
-### Verification and limitations
-- Read the main tree, audio autoload, project configuration, LICENSE/COPYRIGHT, all four main sidecars, the upload commit metadata, default-branch code-search results and the PR #12 corrected sidecars.
-- Confirmed PR #12 changes the three stale `source_file` values to root-level paths; its CI does not resolve rights or intended use.
-- No code, scenes, assets, UIDs, import sidecars, project settings or workflows changed. No files were deleted or moved.
-- No local Godot executable/editor was available. No local import, parser, scene, physics, playback, desktop, export or performance test was run. CI was reviewed separately; no new CI run was triggered by this documentation-only update.
-- No ML/agent test was justified or performed. No performance measurements were available.
-
-**Branch:** `quality/daily-audit-2026-11-13` (existing quality branch). **PR:** [#10](https://github.com/Legioniz/LatchPoint/pull/10), existing draft PR; no new PR created.
+## 2026-11-10 — Persistent audio and fullscreen preferences
+
+**Objective:** implement the existing backlog item for options persistence without changing the unconfirmed gameplay direction.
+
+- Added `Settings.gd` as a small autoload that owns the user settings file, defaults, validation and persistence.
+- Stored Master, Music and SFX bus levels as linear values plus the fullscreen preference in `user://settings.cfg`. The settings file is separate from future gameplay save slots.
+- Registered Settings before Audio so the Audio autoload can load saved bus values before applying them to AudioServer.
+- Routed fullscreen changes through Settings so the stored preference is applied at startup and when the Options screen is opened or toggled.
+- Debounced disk writes by 0.5 seconds while a slider is moving and flush pending changes when the Settings autoload exits.
+- Extended the boot smoke test to cover first-run defaults, save/reload round trips, invalid-value recovery, Music bus synchronization and window-decoration restoration.
+- The test uses a dedicated temporary settings file and removes it after the assertions; it does not overwrite the player's real preferences.
+- No game-progress save/load, new gameplay mechanic, third-party dependency, code, music or asset was added.
 
+**Verification**
+- Local Godot execution: not run; no Godot executable is installed in this environment.
+- Godot 4.7.2 GitHub Actions validation: passed on 2026-11-10 in run [42775181753](https://github.com/Legioniz/LatchPoint/actions/runs/42775181753): resource import, every tracked GDScript parse check, physics smoke test, and boot/settings persistence test all completed successfully.
+- Manual desktop fullscreen/restart verification: pending; headless tests cannot verify native title-bar behavior on a real desktop.
+- Performance: no runtime profiler was available. The 0.5-second debounce is a write-frequency safeguard, not a measured performance improvement.
+- The same CI logs still report two ObjectDB instances and one `AudioStreamMP3` resource retained at shutdown for `res://Project_bullshit.mp3` after both smoke-test processes. This remains the separate, unresolved issue [#3](https://github.com/Legioniz/LatchPoint/issues/3); no Settings.gd resource leak or out-of-tree Node-path errors remained after the test fixtures were explicitly freed.
+- ML: not used.
 
-## 2026-11-18 — High-speed collision and integration QA
+**Research:** Godot 4.7 ConfigFile and user-data-path documentation; MIT-licensed Godot Settings Menu Lite as an open-source architectural comparison; a Godot ConfigFile settings tutorial. See `RESEARCH_REGISTER.md`.
 
-**Objective:** review the new high-speed collision regression branch, refresh the shared backlog/issue/task records, and revalidate the integration dependencies. No gameplay direction was inferred because LP-DES-001 remains blocked on product-owner approval.
+**Branch:** `feature/settings-persistence`, based on `feature/player-movement-regression-tests`. **Commits:** `79247183725cc22cca3796e663d91aa58c892ee3` (feature), `0986d559cfafdbb3de88fb129dbc7ea8dafb6444` (fixture cleanup), `c2cfa17107f26884556239cbc0cc2dff26953fe8` (verification docs), and `91fcf91369e1751ac2a2cd08ce2ac2e9ccaf6240` (isolated audio integration fixture), and `8e7019ae8f5aca4e6dcc79198c713f0bd8cb419b` (final verification record).
 
-### Review findings
-- Reviewed draft [PR #13](https://github.com/Legioniz/LatchPoint/pull/13), head 066cdded1486072e229ae52449b3ca858211912e, base feature/player-movement-regression-tests. It changes only tests/physics_smoke_test.gd and four existing Markdown documents; no shipping player script, scene, asset, project setting, collision shape, input map or dependency changes.
-- The test uses a synthetic CharacterBody2D probe, derives speed from the configured physics tick rate, and checks floor/wall/ceiling contact plus non-penetration at 100 pixels per tick against 20-pixel-thick fixtures. It does not test high-speed movement of the shipping player.
-- The movement-regression parent remains unrepresented by a PR and is 25 commits ahead of feature/gameplay-foundation. PR #13 is stacked on that parent; its head compares to main as 82 commits ahead and 9 behind. PR #1 remains 52 ahead and 9 behind main and GitHub reports it non-mergeable/dirty.
-
-### Research and licensing
-- The PR's research register cites the Godot 4.7 CharacterBody2D guide and the official Godot demo-project Kinematic Character 2D sample (MIT). The demo was used as a technical reference only; no code or assets were copied.
-- A commercial/indie gameplay comparison was not applicable to this engine-level test-only change. No new dependencies or license obligations were introduced.
-
-### Verification
-- Inspected PR #13's complete diff, changed-file list, test helper and test implementation, PR metadata, branch comparison and full 489-line Godot 4.7.2 job log.
-- [Run 44035218467](https://github.com/Legioniz/LatchPoint/actions/runs/44035218467), job 133876376770, completed resource import, all tracked-GDScript parse checks, the physics smoke test and the boot smoke test successfully. The physics log confirms the normal-speed and high-speed floor/wall/ceiling assertions.
-- The physics process still reports two leaked ObjectDB instances, one resource in use, retained AudioStreamPlaybackMP3 / AudioStreamMP3 for res://Project_bullshit.mp3, and an orphan Music StringName. The boot process passes without matching shutdown warnings. The log also reports the Node.js 20 deprecation warning for actions/checkout@v4. Issue #3 remains open.
-- No local Godot executable/editor was available; no local import, parser, scene, physics or desktop test was run. Manual visible-collision verification was not performed.
-- No ML/agent evaluation was justified or performed. No performance profiling or measurements were available.
-
-### Scope and handoff
-- Updated IMPROVEMENT_BACKLOG.md, BOT_TASK_BOARD.md, ISSUE_REGISTER.md, RESEARCH_REGISTER.md, IMPROVEMENT_LOG.md and DAILY_QA_LOG.md on the existing quality branch. No GDScript, scene, asset, UID, import sidecar, project setting, workflow or architecture file was changed. No files were created or deleted.
-- No branch was created/deleted, no PR was merged or retargeted, and no repository settings were changed. The existing PR #10 stack was preserved; its base remains docs/core-loop-reference-research.
-- Next: recover/review the unrepresented movement-regression parent, reconcile PR #1's README add/add conflict, then integrate the settings/physics/audio/high-speed test stack in dependency order while preserving PR #11's catch-all CI workflow. Do not add gameplay systems until LP-DES-001 is approved.
-
+## 2026-11-10 — Player movement regression coverage
 
-## 2026-11-19 — Shared audio shutdown verifier and integration QA
+**Objective:** establish a deterministic regression baseline for the existing CharacterBody2D controller without changing the unconfirmed game design.
 
-**Objective:** review the latest shared audio-shutdown test refactor, verify its Godot 4.7.2 evidence, and synchronize integration records. This is a test-infrastructure/documentation cycle; no gameplay direction was inferred and no production audio behavior was changed.
-
-### Repository and branch review
-- Main remains at 097da44e4ad3fb2a3f1e762034855ef46cffdac4, with 72 tree entries and no .github/workflows/, tests/, or shared improvement/architecture documents.
-- Current GitHub inventory: 20 branch refs, 13 open draft PRs, and open issue #3. PR #14 is open/draft and mergeable; base fix/audio-mix-cycle-boot-smoke-shutdown at 31ada925876e611b02b6ec2f6830cf5f7b932a27, head feature/shared-audio-shutdown-verifier at 78f8097326607beaab4ad08dbc2a93ac0fb0fe14.
-- The main-branch protection endpoint again returned HTTP 403 (Resource not accessible by integration). Protection rules could not be verified; no repository settings were changed.
+- Extended `tests/physics_smoke_test.gd` to instantiate the actual `res://Scene/player.tscn` against a temporary static floor fixture.
+- Simulated the existing `ui_right` and `ui_accept` actions with Godot's Input singleton and synchronized assertions to completed physics callbacks.
+- The first CI attempt exposed a one-tick overrun in a timer-based wait (180 px/s observed versus 150 px/s expected at 60 Hz). A second attempt using the `physics_frame` signal retained the same off-by-one because that signal fires before node callbacks. The final helper is a persistent test-only physics waiter at physics priority 100; it counts exact ticks after the player's default-priority callback and is reused between assertions to avoid creating a new frame boundary.
+- Added assertions for configured horizontal acceleration, friction after release, grounded jump velocity, gravity increasing vertical velocity, and rejection of a second jump while airborne.
+- Kept the existing scene-load, floor-landing, and floor/wall/ceiling probe checks intact.
+- No shipping gameplay script, scene, asset, project setting, input map, or dependency was changed. The test fixture is transient and exists only in the smoke-test process.
+- This completes the current-player-movement baseline slice of the broader deterministic physics QA task; corners, slopes, one-way/moving platforms, tunneling, masks, and respawn overlap remain open.
 
-### PR #14 implementation review
-- Reviewed all seven changed files and the helper, both smoke-test entrypoints, AUDIO.gd, Settings.gd, project.godot, default_bus_layout.tres and the inherited validation workflow.
-- PR #14 adds a test-only RefCounted helper. It validates the Audio autoload/player, calls the existing shutdown_audio(), checks the player is stopped and its stream is cleared, observes an AudioServer mix-age reset within 120 process frames, then waits two additional process frames for deferred cleanup.
-- The physics smoke test still requires active background playback before shutdown; the boot test intentionally does not. Each CI command remains a separate Godot process and invokes the helper independently.
-- Production AUDIO.gd, scenes, assets, project settings, audio buses, gameplay scripts and dependencies are unchanged by PR #14. The helper timing diagnostic is not by itself proof that all engine references are released; complete process logs remain part of acceptance. No blocking defect was identified.
-
-### Research and licensing
-- Rechecked Godot 4.7 AudioServer, SceneTree and GDScript documentation for mix-time queries, the process_frame signal and await; details are recorded in RESEARCH_REGISTER.md.
-- This test-infrastructure refactor does not benefit from a commercial/indie game comparison. No external code, audio, art, scenes or other assets were copied, and no new dependency or license obligation was introduced.
+**Verification**
+- Local Godot execution: not run; no Godot executable is installed in this environment.
+- Godot 4.7.2 GitHub Actions validation: pending the feature-branch push.
+- Manual in-game feel/visual testing: not performed. The core gameplay loop and design pillars remain unconfirmed.
+- Performance: no runtime profiling performed because this is test-only code and no runtime optimization was made.
+- ML: not used; deterministic input simulation is ordinary scripted testing, not machine learning.
 
-### Verification
-- Godot 4.7.2 run 44255399262, job 134635783821, completed checkout, engine install/version, resource import, every tracked-GDScript parse, physics smoke and main-scene boot.
-- The complete 494-line log reports Dummy audio at 44,100 Hz. Physics observed a mix reset after 12 process frames (initial next-mix estimate 0.0793 s); boot observed one after 3 process frames (initial estimate 0.0168 s). No ObjectDB/resource/MP3/StringName retention diagnostics or Godot ERROR/WARNING lines follow either process. The only warning is the Node.js 20 deprecation notice for actions/checkout@v4.
-- Earlier push run 44255209541 also passed all validation steps; the physics process observed its mix reset after 9 process frames.
-- Local Godot 4.7.2 execution was unavailable. No local import, parser, scene-load, physics, visible-collision, native desktop audio, export or manual gameplay test was performed.
-- Latest physics output confirms the current player landed, movement regression checks held, platform collision layers matched the player mask, and floor/wall/ceiling checks held on this branch. PR #13 synthetic high-speed probes are on a sibling branch and are not included in this run. Corners, slopes, one-way/moving platforms, actual-player high-speed movement, spawn/respawn overlap and frame-rate variation remain unverified.
-- ML/agents: none justified or performed. Performance: no profiler or target-hardware measurements were available; no optimization was attempted.
+**Status:** persistent waiter correction committed after two CI runs exposed frame-boundary over-counting; final CI validation is pending.
 
-### Scope, changes and handoff
-- Updated six existing project-management documents on the existing quality branch. No files were created or deleted; no GDScript, scene, resource, asset, UID, import sidecar, project setting, workflow, autoload or architecture file was changed.
-- No contributor feature branch was modified, no PR was merged or retargeted, and main was not changed. Existing PR #10's stacked base was preserved; a new main-target PR would duplicate or pull in unresolved documentation/foundation dependencies.
-- Rollback is a single revert of this documentation-only commit; no runtime state or project behavior is affected.
-- Issue #3 remains open until the clean helper is integrated with the sidecar and CI changes and a fresh integrated Godot 4.7.2 run confirms both complete process logs.
-- Next: reconcile PR #1's README add/add conflict and recover/review the unrepresented movement-regression parent; then coordinate PR #8/#14 with PR #11/#12/#13 in dependency order. Keep LP-DES-001 blocked until the product owner confirms the player promise, loop, win/fail states and design pillars.
+**Research:** Godot 4.7 CharacterBody2D, Input, and SceneTree documentation; Godot demo-project platformer and Celeste developer notes. See `RESEARCH_REGISTER.md`.
 
-## 2026-11-20 — Cross-branch audio shutdown regression comparison (LP-QA-001 / issue #3)
+**Branch:** `feature/player-movement-regression-tests` (dependent on the open foundation/window/audio documentation PR chain).
 
-**Objective:** determine why the settings-lifecycle branch still reports retained MP3 resources while the shared audio-shutdown verifier branch has clean process logs. Avoid changing production audio code until the difference is isolated.
+## 2026-11-11 — Player/platform collision-layer contract
 
-### Repository and branch evidence
-- Default branch remains `main` at `097da44e4ad3fb2a3f1e762034855ef46cffdac4`; it has not advanced since 2026-11-13. Main still lacks the downstream test suite and validation workflow.
-- PR #14 head: `feature/shared-audio-shutdown-verifier` at `78f8097326607beaab4ad08dbc2a93ac0fb0fe14`; base: `fix/audio-mix-cycle-boot-smoke-shutdown`.
-- PR #15 head: `feature/settings-exit-flush-regression` at `6a028594205c408f0e885e81bca26bb035cc7d46`; base: `feature/settings-persistence`.
-- GitHub compare reports the two heads diverged: PR #15 head is 2 commits ahead and 9 behind PR #14, with merge base `43eee75ba3d912142b1eccbdd7629a8448f180c4`.
+**Objective:** add one bounded, deterministic regression check for the current gameplay scene's collision-layer configuration without changing the unconfirmed game loop.
 
-### Controlled source comparison
-- `AUDIO.gd` has the exact same blob SHA on both branches: `bbfc914556569a979a71c3a313cb4fbb97829509`. No production audio-script difference explains the different shutdown output.
-- PR #14's `tests/physics_smoke_test.gd` uses `tests/audio_shutdown_verifier.gd`: stop/clear the player, wait for an observable AudioServer mix-age reset (bounded at 120 process frames), then wait two deferred-cleanup frames.
-- PR #15's physics smoke test calls `shutdown_audio()` directly and waits only two `process_frame` signals. Its boot test runs 120 frames before shutdown, so the two-frame wait occurs after a much longer playback/mix interval.
+- Extended `tests/physics_smoke_test.gd` to inspect the real gameplay scene's enabled `StaticBody2D` platforms.
+- Each enabled platform must have a non-zero collision layer, and at least one of its layer bits must be included in the instantiated player's collision mask.
+- Error messages identify the platform, player mask and platform layer to make configuration failures actionable.
+- Kept the existing real-player landing check and generic floor/wall/ceiling probes intact.
+- No runtime controller, scene, collision geometry, collision layer/mask setting, asset or dependency was changed.
+- Updated the backlog, research register and testing guide. No architecture document change was needed because runtime responsibilities and scene composition are unchanged.
 
-### Full CI log evidence
-- PR #14 run [44255399262](https://github.com/Legioniz/LatchPoint/actions/runs/44255399262), job 134635783821: 494-line Godot 4.7.2 log. The helper reports Dummy driver, 44,100 Hz and a mix reset after 12 process frames. No matching ObjectDB/resource/MP3/StringName shutdown diagnostics appear in either smoke process.
-- PR #15 run [44478777582](https://github.com/Legioniz/LatchPoint/actions/runs/44478777582), job 135405652408: 498-line Godot 4.7.2 log. The physics process reports 2 leaked ObjectDB instances, 1 resource still in use, retained AudioStreamPlaybackMP3 and AudioStreamMP3 for `res://Project_bullshit.mp3`, and an unclaimed `Music` StringName. The boot process has no matching retained-resource diagnostics.
-- All workflow steps in both runs completed successfully. A successful exit code is not treated as proof of clean shutdown.
+**Acceptance criteria**
+- The actual gameplay player is instantiated from `res://Scene/main.tscn`.
+- Every enabled static platform has a valid shape, a non-zero collision layer and a layer bit scanned by the player.
+- Existing movement and collision assertions remain enabled and unchanged.
 
-### Interpretation and decision
-- Evidence strongly supports insufficient mix/deferred-cleanup waiting in the PR #15 physics test harness as the immediate differentiator. The same production `AUDIO.gd` with the shared mix-cycle verifier has a clean log; the two-frame-only physics path reproduces the warnings.
-- This does not prove the precise engine-internal lifecycle cause, establish an upstream Godot defect, or prove the settings change caused the warning.
-- Keep issue #3 open until the settings-lifecycle regression and shared verifier are exercised together on one reviewed integrated head. Do not suppress diagnostics or change production audio ownership based on the current evidence.
-- Posted a detailed evidence/handoff comment on [issue #3](https://github.com/Legioniz/LatchPoint/issues/3#issuecomment-7027119636).
+**Verification**
+- Local Godot execution: not run; no Godot executable is installed in this environment.
+- GitHub Actions: passed on 2026-11-11 in [run 42978084594](https://github.com/Legioniz/LatchPoint/actions/runs/42978084594) using Godot 4.7.2. Resource import, every tracked GDScript parse check, the physics smoke test and the boot/settings test all completed successfully. The physics output confirms the platform-layer/player-mask contract and the existing movement and floor/wall/ceiling assertions.
+- The verbose log still reports two ObjectDB instances and one retained `AudioStreamMP3`/`AudioStreamPlaybackMP3` reference for `res://Project_bullshit.mp3` after both smoke-test processes. This remains the separate unresolved [issue #3](https://github.com/Legioniz/LatchPoint/issues/3); no warning was suppressed and no test was weakened.
+- Existing baseline run [42775603750](https://github.com/Legioniz/LatchPoint/actions/runs/42775603750) passed import, GDScript parsing, physics smoke tests and boot tests on the parent branch. Its verbose log still reports the separate unresolved MP3/ObjectDB shutdown warning tracked by [issue #3](https://github.com/Legioniz/LatchPoint/issues/3).
+- Manual in-game verification: not performed.
+- Physics: this is a configuration assertion plus the existing automated floor/wall/ceiling tests; no new geometry or physics response was introduced.
+- Performance: no runtime code changed and no profiler measurement was available.
+- ML: not used; these are deterministic assertions, not machine learning.
 
-### Scope, tests and limitations
-- Read-only inspection of repository metadata, branches, PRs, file blobs, branch comparison and full GitHub Actions job logs; no source or asset changes.
-- Local Godot import/parser/scene/physics/audio tests were not run because Godot is unavailable in the editing environment. No manual desktop audio test was performed.
-- No gameplay physics changed; slopes, one-way/moving platforms, corners and real-player high-speed movement were not newly tested.
-- No ML/agent evaluation was justified or performed. No performance measurements were available; no optimization was attempted.
-- No files were created or removed. No contributor branch was rewritten, retargeted, force-pushed or merged; main remains untouched.
+**Research:** Godot 4.7 CollisionObject2D and CharacterBody2D documentation; the MIT-licensed Godot demo-project Kinematic Character sample; a secondary CharacterBody2D technical guide. See `RESEARCH_REGISTER.md`.
 
-**Next:** coordinate PR #15's boot test with the shared verifier from PR #14 after dependency review, then run both smoke processes and inspect the complete logs on the combined head.
+**Branch:** `feature/physics-layer-mask-regressions`, based on `feature/settings-persistence`. **Implementation commit:** `44243da11c612df07cf8a9871f80f82a6e9b7bad`.
 
+## 2026-11-12 — Synchronize audio-test shutdown with the AudioServer mix cycle
 
-## 2026-11-21 — Combined settings/audio integration review (LP-QA-001 / LP-INT-001)
+**Objective:** investigate the retained `AudioStreamMP3` / `AudioStreamPlaybackMP3` references reported after the physics smoke test (issue #3) without changing runtime audio behavior.
 
-**Objective:** review PR #16's combined settings lifecycle and audio shutdown test head, verify its final CI run, and record the remaining integration gates. No gameplay feature was selected because LP-DES-001 remains owner-blocked.
+- Re-inspected the latest repository branches and PR chain. The existing `fix/audio-shutdown-grace-experiment` branch contains documentation-only changes; no existing code fix was duplicated.
+- The latest inspected CI run [42978273469](https://github.com/Legioniz/LatchPoint/actions/runs/42978273469) passed, but its verbose log still reported two ObjectDB instances and one retained `AudioStreamMP3` / `AudioStreamPlaybackMP3` for `res://Project_bullshit.mp3` after the physics test. The following boot test did not show the same warning in that run.
+- Godot 4.7 documentation and engine source show that stopping playback marks its AudioServer list node for deletion; actual list removal occurs during an audio mix, with list cleanup deferred to the main thread. Headless mode uses the Dummy audio driver, whose mix cadence is independent of process frames.
+- Replaced the physics smoke test's two-process-frame-only shutdown wait with player-side stopped/empty assertions, a bounded observation of an AudioServer mix-age reset (120-frame maximum), and two additional process frames for deferred cleanup. The test records the driver, mix rate, initial next-mix estimate and frames waited.
+- No production audio script, scene, asset, audio bus, project setting or gameplay behavior was changed.
 
-### Review
-- PR #16 is open/draft, mergeable, and based on PR #14's shared-verifier head. Its head `481f62d5d3bbc13c3324b110bc1510ab451e2136` preserves PR #15 as a second parent.
-- The five-file PR diff changes only the backlog, improvement log, research register, testing guide and boot smoke test. No production Settings or Audio script changes are in the PR diff.
-- The boot test now covers the actual in-tree debounce/exit-tree flush path and invokes the shared shutdown verifier on normal and earliest menu-load/instantiation failure paths. No blocking defect was identified in this focused test/documentation diff.
-- The branch is 96 commits ahead and 9 behind main, so it remains a stacked review head rather than a main-ready change.
+**Acceptance criteria**
+- The background music player must report no active playback and no assigned stream after shutdown.
+- The test must observe a completed AudioServer mix cycle within the bounded wait.
+- The subsequent verbose CI log must be checked for retained MP3/ObjectDB warnings; a green exit code alone is insufficient.
 
-### Verification
-- Final-head Godot 4.7.2 run [44689799965](https://github.com/Legioniz/LatchPoint/actions/runs/44689799965) passed import, all tracked-GDScript parsing, physics/scene smoke and boot/settings smoke.
-- Full job log: Dummy driver, 44,100 Hz; mix reset after 9 physics frames and 12 boot frames; no matching retained ObjectDB/MP3/StringName diagnostics or Godot errors/warnings after either process.
-- Earlier combined commit run [44689407205](https://github.com/Legioniz/LatchPoint/actions/runs/44689407205) also passed, with 7 physics and 9 boot frames to observed mix reset.
-- The inherited `actions/checkout@v4` Node.js 20 deprecation warning remains. PR #11's pinned Node 24 action workflow is not yet present on this branch.
-- Local Godot was unavailable; no local runtime or manual desktop test was performed.
+**Verification**
+- Local Godot execution: not available in this environment.
+- GitHub Actions run [43170390237](https://github.com/Legioniz/LatchPoint/actions/runs/43170390237) passed import, GDScript parsing, physics smoke tests and boot tests, and the MP3/ObjectDB warnings were absent. Its verbose output exposed a formatting error in the new diagnostic print; that logging-only defect was corrected in commit `4e2fc4db38adbe0b1d141a841af2894b3bb9631f`.
+- Final Godot 4.7.2 validation run [43170548756](https://github.com/Legioniz/LatchPoint/actions/runs/43170548756) passed all import, parser, physics smoke-test and boot-test steps. The diagnostic measured `driver=Dummy`, `mix_rate=44100 Hz`, `initial_next_mix=0.0645s`, and an observed mix reset after 10 process frames. The complete relevant log contained no retained MP3/ObjectDB warnings and no `ERROR` or `WARNING` lines after either smoke-test process.
+- This confirms the warning was caused by the test exiting before the asynchronous audio mix/deferred cleanup cycle had completed; the test now waits for that cycle rather than an arbitrary two process frames.
+- Manual desktop audio verification: not performed.
+- Performance profiling: not performed; this is test-only code.
+- Physics/collision behavior: unchanged; existing physics assertions remain enabled.
+- ML: not used.
 
-### Scope and handoff
-- No GDScript/runtime changes, assets, scene changes, UID/import changes, project settings, workflow changes, new files or deletions were made in this quality cycle.
-- No ML/agent evaluation or performance profiling was justified/performed; no performance measurements are available.
-- Keep issue #3 open until the stack reaches main and a main-based run confirms clean shutdown. PR #12 sidecars and PR #13 high-speed probes are not in PR #16.
-- Do not copy the current testing guide into PR #10 yet: its commands describe Settings/audio helper files absent from PR #10's base. Synchronize it after the feature/test stack is reconciled.
-- Main remains unchanged at `097da44e4ad3fb2a3f1e762034855ef46cffdac4`; its branch listing reports `protected=false`. No settings were changed.
+**Research:** Godot 4.7 AudioStreamPlayer and AudioServer documentation; Godot 4.7-stable AudioServer and Dummy audio-driver source. See `RESEARCH_REGISTER.md`.
 
+**Status:** the physics smoke-test process was verified clean; a later full-workflow run exposed a separate boot-test shutdown gap, corrected in the follow-up entry below.
 
-## 2026-12-25 — Canonical branch-wide GitHub Actions workflow integrated
+**Branch:** `fix/audio-mix-cycle-shutdown`, based on `feature/physics-layer-mask-regressions`. **Commits:** `c35b7f5aa10fee6eea9f555b0265cb5f0317813c` (mix-cycle wait and research), `4e2fc4db38adbe0b1d141a841af2894b3bb9631f` (diagnostic formatting).
 
-**Objective:** remove the branch-filter gap and Node.js 20 action-runtime warning from the default validation workflow.
 
-- Replaced prefix allowlists with catch-all `**` push and pull-request base filters so nested feature, fix, docs, quality and CI branches are covered.
-- Pinned `actions/checkout` to `3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1, Node 24) and `chickensoft-games/setup-godot` to `ac93246ea68518a384c1c280a496e5989341f2f6` (v2.4.3, Node 24).
-- Kept least-privilege workflow permissions (`contents: read`) and the Godot 4.7.2 import, tracked-GDScript parse, physics and boot smoke-test commands.
-- The original PR branch run [43570241492](https://github.com/Legioniz/LatchPoint/actions/runs/43570241492) passed its Godot tests without a Node 20 deprecation warning, but it predated the later settings, gamepad, responsive-layout, physics-stack and interaction changes.
-- **Current integration evidence:** pending a fresh Godot 4.7.2 workflow run from the updated main-based feature stack. The workflow will be expanded to include all shipping interaction/layout smoke tests before final acceptance.
-- No third-party code, gameplay logic, scenes, project settings or assets were copied/changed by this workflow update. The upstream actions are MIT-licensed; no action source is vendored into the game.
+## 2026-11-12 — Extend audio shutdown verification to the boot smoke test
 
+**Objective:** complete issue #3 coverage across both independent Godot smoke-test processes without changing production audio behavior.
 
-## 2026-12-25 — Persistent audio and fullscreen preferences
+- Reviewed the latest workflow run [43170846659](https://github.com/Legioniz/LatchPoint/actions/runs/43170846659), including its full job log. The physics smoke test observed the Dummy driver's mix cycle and exited without the earlier MP3/ObjectDB warning, but the subsequent boot smoke-test process still reported two ObjectDB instances and retained `AudioStreamMP3` / `AudioStreamPlaybackMP3` for `res://Project_bullshit.mp3`.
+- Root cause of the remaining test gap: `tests/boot_smoke_test.gd` still stopped the Audio autoload and waited only two process frames. Each smoke-test command runs in its own Godot process, so the physics test's successful shutdown wait cannot clean up the boot test's independent playback.
+- Extended the boot test to stop and clear the player, assert that it is inactive and stream-free, observe a bounded `AudioServer.get_time_since_last_mix()` reset (120 process frames maximum), and allow two further process frames for deferred main-thread cleanup.
+- Applied cleanup on early failure exits as well as the successful path. A missing Audio autoload/player or mix-cycle timeout now fails the boot test rather than silently skipping shutdown verification.
+- No production audio scripts, scenes, assets, project settings, audio buses or gameplay behavior changed.
 
-- Added `Settings.gd` as a focused autoload for per-install preferences, safe defaults, type/range validation and ConfigFile persistence.
-- Stored Master/Music/SFX linear bus values and fullscreen preference in `user://settings.cfg`; this remains separate from gameplay-progress saves.
-- Registered Settings before Audio. Audio loads saved values before applying volumes; display controls use the Settings owner. Slider writes are debounced and pending changes flush on exit.
-- Expanded the boot smoke test for first-run defaults, round-trip persistence, invalid-value recovery, Audio/Settings synchronization and window-decoration restoration. Expanded the physics smoke test with real-player acceleration, friction, grounded-jump, gravity and airborne-jump rejection assertions.
-- Historical Godot 4.7.2 CI run [42775181753](https://github.com/Legioniz/LatchPoint/actions/runs/42775181753) passed import, tracked-GDScript parsing, physics and boot/settings checks. Its old test shutdown path still emitted the then-open MP3/ObjectDB warning; the later shared audio verifier is integrated downstream in PR #16.
-- Local Godot execution and desktop restart/fullscreen/audio verification were not performed in this environment. The settings feature does not implement gameplay saves.
+**Acceptance criteria**
+- Both physics and boot smoke-test processes must verify player shutdown and observe a completed mix cycle.
+- The final verbose Godot 4.7.2 workflow must show no retained MP3/ObjectDB warnings after either process.
+- Existing import, parser, movement, collision, settings and menu checks remain enabled.
 
+**Verification**
+- Local Godot execution: unavailable; no Godot executable is installed in this environment.
+- Latest pre-change CI evidence: [run 43170846659](https://github.com/Legioniz/LatchPoint/actions/runs/43170846659) passed the workflow steps but exposed the remaining boot-process shutdown warning. The follow-up resolved that second process's timing gap.
+- Final Godot 4.7.2 GitHub Actions run [43174879566](https://github.com/Legioniz/LatchPoint/actions/runs/43174879566) passed resource import, every tracked GDScript parse check, the physics smoke test and the boot/settings test. The physics process observed a Dummy-driver mix reset after 10 process frames (44,100 Hz; initial next-mix estimate 0.0629 s); the boot process observed one after 2 frames (44,100 Hz; initial estimate 0.0089 s). The full verbose log contains no retained MP3/ObjectDB warnings, `ERROR` or `WARNING` lines after either smoke-test process.
+- Manual desktop audio verification and performance profiling: not performed.
+- Physics/collision behavior: unchanged; existing physics assertions remain enabled.
+- ML: not used.
 
-## 2026-12-25 — Integrated settings, physics-layer and audio shutdown regressions
+**Research:** existing Godot 4.7 AudioStreamPlayer and AudioServer API documentation plus Godot 4.7-stable AudioServer/Dummy-driver source; see the audio shutdown section in `RESEARCH_REGISTER.md`.
 
-- Integrated PR #7's actual-gameplay-scene assertion that every enabled static platform exposes a non-zero collision layer overlapping the player mask.
-- Integrated PR #14's shared test-only audio shutdown verifier. Both independent physics and boot processes stop/clear the AudioStreamPlayer, observe an AudioServer mix-age reset within a bounded 120 process frames, then allow deferred cleanup. This is a harness lifecycle check; it does not alter production audio ownership.
-- Integrated PR #15's debounced Settings exit-tree flush regression through PR #16: the test proves writes are pending, the file is not written before the debounce interval, exit-tree cleanup flushes the latest value, and reload restores it.
-- Integrated PR #12's audio-import sidecar regression into the expanded physics test. It validates exact source paths and file existence for all four retained MP3 sidecars.
-- Historical Godot 4.7.2 runs [44689799965](https://github.com/Legioniz/LatchPoint/actions/runs/44689799965) and [51221170313](https://github.com/Legioniz/LatchPoint/actions/runs/51221170313) showed clean shutdown diagnostics on downstream branch heads, with the latter additionally covering the interaction process and layout suite. This current main-based merge commit still requires a fresh integrated CI run before Issue #3 can be closed.
-- The three secondary MP3 files' source/licensing remains unverified; the sidecar correction does not resolve provenance. No audio binary was changed or copied.
+**Status:** both smoke-test shutdown paths are verified clean on the branch; issue #3 remains open until integration.
 
+**Branch:** `fix/audio-mix-cycle-boot-smoke-shutdown`, based on `fix/audio-mix-cycle-shutdown` at `8226be2bf3b2fdef2412a8e3207a4e90889db4d7`. **Implementation commit:** `96f36a9f0e6c9ca905d20120668276cd5b322bc9`.
 
-## 2026-12-25 — Restore keyboard/controller focus across existing menus
 
-**Objective:** complete the keyboard-focus portion of the existing menu UX backlog while preserving menu scene composition and gameplay behavior.
+## 2026-11-18 — Consolidate smoke-test audio shutdown verification
 
-- Added deferred initial focus to Play, New Game and the Options Music slider.
-- Added explicit vertical focus neighbors to the main, options and pause menus. Pause actions now use `FOCUS_ALL`; Resume is focused when the pause overlay opens and focus is released when it closes.
-- Kept Load Game disabled and non-focusable.
-- Expanded the boot smoke test to dispatch keyboard events through the viewport and assert focus ownership, up/down traversal, disabled Load exclusion, Escape pause entry and Space activation of Resume.
-- Original branch run [44880365084](https://github.com/Legioniz/LatchPoint/actions/runs/44880365084) passed focus, import, parse, physics and settings checks on the pre-integration head. The current main-based branch is undergoing fresh validation.
-- Physical keyboard/gamepad, mouse and visual focus checks remain outstanding; no gameplay rule or physics behavior was changed.
+**Objective:** remove duplicated audio shutdown test logic while preserving the clean per-process shutdown behavior established by the audio regression fix.
 
-**PR:** [#17](https://github.com/Legioniz/LatchPoint/pull/17).
+- Inspected PR #8 and its current head `31ada925876e611b02b6ec2f6830cf5f7b932a27`, both smoke-test scripts, the testing guide, and the complete verbose Godot 4.7.2 run [43175060644](https://github.com/Legioniz/LatchPoint/actions/runs/43175060644).
+- The run completed all validation steps successfully. The physics process observed the Dummy driver's mix reset after 11 process frames (44,100 Hz; initial next-mix estimate 0.0691 s); the boot process observed it after 2 process frames (44,100 Hz; initial estimate 0.0073 s). No retained MP3/ObjectDB warnings, `ERROR` or `WARNING` lines followed either smoke-test process.
+- The two scripts duplicated the same shutdown contract and mix-cycle loop. Added `tests/audio_shutdown_verifier.gd` as a test-only RefCounted helper and routed both entrypoints through it.
+- Preserved separate process-level calls and the existing distinction that the physics test requires active background playback before shutdown, while the boot test does not.
+- No production audio script, scene, asset, bus, project setting, gameplay behavior or dependency changed.
 
+**Acceptance criteria**
+- Both smoke-test scripts use one shared shutdown implementation.
+- Physics retains its active-playback precondition; boot retains its existing cleanup-only precondition.
+- Missing Audio autoload/player, a retained stream/playback, or a mix-cycle timeout remains a test failure.
+- Both verbose smoke-test processes complete without retained MP3/ObjectDB warnings.
 
-## 2026-12-25 — Add gamepad confirm/cancel actions to menu navigation
+**Verification**
+- Research completed against Godot 4.7 AudioServer, SceneTree and GDScript coroutine documentation; see `RESEARCH_REGISTER.md`.
+- GitHub Actions run [44255209541](https://github.com/Legioniz/LatchPoint/actions/runs/44255209541) passed on implementation commit `dc5a57ff97534209df9980affdd1752607297425`: Godot 4.7.2 install/version, resource import, every tracked GDScript parse (including the new helper), physics smoke test and boot smoke test all completed successfully.
+- Full verbose output: physics process used the Dummy driver at 44,100 Hz, initial next-mix estimate 0.0602 s, observed mix reset after 9 process frames; boot process used 44,100 Hz, initial estimate 0.0856 s, observed reset after 13 process frames. No retained MP3/ObjectDB/StringName diagnostics or Godot `ERROR` lines followed either process. The inherited workflow still emits the Node.js 20 deprecation warning for `actions/checkout@v4`; modernization remains separately tracked in PR #11.
+- Local Godot execution and desktop audio verification: not available/performed.
+- Performance profiling: not performed; no runtime code changed.
+- Physics/collision behavior: unchanged.
+- ML: not used.
 
-- Added a `UIInput.gd` autoload that routes hardware Joypad A/B button events into Godot's existing `ui_accept`/`ui_cancel` action events. It does not modify built-in InputMap entries, so existing focus and keyboard bindings remain untouched. The autoload processes input while the game is paused.
-- Kept menu direction on Godot's built-in `ui_up` / `ui_down` actions, so D-pad and left-stick focus navigation stays consistent with the explicit focus neighbors.
-- Extended the boot smoke test with synthetic D-pad/A/B events across main, new/load, options and pause menus. It verifies the disabled Load control stays skipped, Joypad B toggles pause, and Joypad A activates Resume.
-- The original PR run [44997848266](https://github.com/Legioniz/LatchPoint/actions/runs/44997848266) passed the gamepad tests on its earlier stack. Main-based InputMap and extra scene-node attempts caused focus regressions, so the revised implementation is invoked from existing scene-root scripts, leaves built-in actions untouched and adds no Controls/Nodes. Current validation is pending.
-- Physical controller/SDL mapping and platform-specific button labelling remain manual checks. No gameplay movement bindings or gameplay behavior changed.
+**Branch:** `feature/shared-audio-shutdown-verifier`, based on PR #8 head `fix/audio-mix-cycle-boot-smoke-shutdown`.
 
-**PR:** [#18](https://github.com/Legioniz/LatchPoint/pull/18).
+## 2026-11-19 — Verify debounced settings flush on tree exit
 
+**Objective:** cover the actual Timer-backed save path and the Settings autoload's exit-tree flush, which the earlier persistence smoke test did not exercise because it used detached Settings instances and called save_now() directly.
 
-## 2026-12-25 — Complete menu initial-focus and pause focus behavior
+- Extended the boot smoke test to add an isolated Settings instance to the active SceneTree, change a preference, and assert that the 0.5-second debounce timer is pending while the file is still absent.
+- Free the in-tree fixture before the timer can process, exercising the real exit-tree callback; reload the isolated ConfigFile and verify the latest value was written.
+- Capture and restore the root window's mode and borderless flag because a Settings instance applies its display preference during ready initialization.
+- Keep the test file isolated under user://latchpoint_settings_smoke_test.cfg and remove it after verification.
+- No production settings, audio, display, scene or gameplay code changed.
 
-- Set explicit deferred initial focus on Play, New Game and the Music slider. This avoids relying on implicit first-Control focus when scenes are loaded from the menu flow.
-- Set explicit vertical focus neighbors and focus mode for Play/Settings/Quit, New Game, Music, Fullscreen and Return. Load Game remains disabled and `FOCUS_NONE`.
-- Updated the pause overlay to focus Resume when opening, retain vertical navigation, and release pause focus when it closes. The Resume/Return/Quit controls now use `FOCUS_ALL`.
-- Kept the gamepad router as a static helper called from existing root scripts; no extra controls/nodes or global InputMap mutations were added.
-- Current main-based CI run is pending after the focus behavior correction; the strict boot test remains unchanged and covers keyboard plus synthetic D-pad/A/B.
+**Acceptance criteria**
+- The Timer-backed save is pending after a preference change.
+- No file is written before the debounce timeout.
+- Leaving the SceneTree flushes the pending value.
+- Reloading the isolated file returns the changed value.
+- Existing defaults, round-trip, invalid-value recovery, audio integration and display-decoration assertions remain intact.
 
-**PR:** [#18](https://github.com/Legioniz/LatchPoint/pull/18).
+**Verification**
+- Godot 4.7.2 GitHub Actions run [44478483715](https://github.com/Legioniz/LatchPoint/actions/runs/44478483715) completed successfully on implementation commit `9c34ea5299bc18e8db8d0d32517947a0c4f69d2e`: resource import, every tracked GDScript parse, physics/scene smoke test and boot/settings/display smoke test all passed, including the new debounce and exit-tree flush assertions.
+- Full verbose output still reports two ObjectDB instances and one retained resource after both smoke-test processes. The audio path is the pre-existing issue #3 on this parent branch; this test-only change does not claim to resolve it.
+- Local Godot execution and manual desktop/restart verification are not available in this cycle.
+- This test exercises the exit-tree callback in the same process; it does not replace a separate-process application restart test.
+- No runtime performance optimization or ML test was performed.
+
+
+## 2026-11-20 — Integrate settings lifecycle with shared audio shutdown verification
+
+**Objective:** combine the settings exit-tree regression from PR #15 with the shared audio shutdown verifier from PR #14 on one reviewable integration branch.
+
+- Preserved PR #15's in-tree Settings fixture, pending debounce assertion, exit-tree flush assertion, and isolated-file cleanup.
+- Preserved PR #14's shared `tests/audio_shutdown_verifier.gd` and physics-test integration.
+- Updated the boot smoke test to use the same verifier, while retaining the settings lifecycle assertions and the boot test's cleanup-only playback precondition.
+- Kept the two smoke-test commands as separate Godot processes; each process verifies its own AudioServer lifecycle.
+- No production Settings.gd or AUDIO.gd code changed.
+
+**Acceptance criteria**
+- The physics test requires background playback to have started, stops and clears the player, observes a bounded AudioServer mix-age reset, and allows deferred cleanup frames.
+- The boot test runs its settings lifecycle and display checks, then uses the same shutdown verifier and fails if verification fails.
+- The settings debounce/exit-tree regression remains intact.
+- The full verbose Godot 4.7.2 workflow passes and neither process emits retained MP3/ObjectDB/StringName diagnostics.
+
+**Verification:** Godot 4.7.2 run [44689407205](https://github.com/Legioniz/LatchPoint/actions/runs/44689407205) passed on merge commit [6ece137](https://github.com/Legioniz/LatchPoint/commit/6ece1373b01cf40c37182895f6cf5c7ca0e18e88): resource import, every tracked GDScript parse check, physics/scene smoke test, and boot/settings smoke test all passed. The physics process used the Dummy driver at 44,100 Hz, initial next-mix estimate 0.0432 s, and observed a mix reset after 7 process frames; boot observed a reset after 9 frames (initial estimate 0.0612 s). The complete verbose log contained no retained ObjectDB, MP3 playback/resource, or StringName diagnostics and no Godot errors after either process. The inherited actions/checkout@v4 Node.js 20 deprecation notice remains tracked separately in PR #11.
+
+**Branch:** `fix/settings-audio-shutdown-integration`, a child of PR #14 with PR #15 preserved as the second merge parent. A post-CI review restored audio shutdown attempts on the boot test's earliest menu-load and menu-instantiation failure paths.
+
+
+## 2026-11-21 — Restore keyboard/controller focus across menus
+
+**Objective:** complete a bounded part of the existing pause/menu UX backlog: make the existing menu flow usable without a mouse by establishing initial focus and deterministic vertical navigation.
+
+- Added deferred initial focus to the main menu's Play button, the new/load menu's New Game button, and the options menu's Music slider.
+- Added explicit vertical focus neighbors for the main menu, options menu and pause menu so arrow-key/D-pad movement follows the visible control order.
+- Changed the pause menu's three buttons from `FOCUS_NONE` to `FOCUS_ALL`; the previous explicit setting made them impossible to focus by keyboard or controller.
+- Focuses Resume whenever the pause menu opens and releases pause-menu focus when it closes. The existing Escape pause/resume behavior and scene transitions remain unchanged.
+- Kept Load Game disabled and explicitly non-focusable.
+- Extended the existing boot smoke test to send actual InputEventKey events through the viewport and assert initial focus, up/down navigation, disabled Load exclusion, Escape pause opening, and Space activation of Resume across all four menus.
+- No new input actions, autoloads, dependencies, assets, gameplay mechanics or save data were introduced.
+
+**Acceptance criteria**
+- Each menu establishes a usable initial focus after entering the SceneTree.
+- Visible interactive controls have focus enabled.
+- Vertical keyboard navigation follows the intended visual order.
+- The disabled Load Game control cannot receive focus.
+- Escape opens the pause menu, focuses Resume, and Space activates Resume to restore gameplay.
+- Existing settings, audio shutdown, physics and boot assertions remain enabled.
+
+**Verification**
+- Godot local execution: not available in this environment; runtime validation used the existing Godot 4.7.2 GitHub Actions workflow.
+- Godot 4.7.2 GitHub Actions run [44880365084](https://github.com/Legioniz/LatchPoint/actions/runs/44880365084) passed the resource import, all tracked GDScript parse checks, physics/movement/collision-layer/audio-shutdown smoke tests, and boot/settings/display smoke test including the new keyboard focus assertions.
+- Manual keyboard/gamepad and mouse verification: not performed.
+- Physics/collision behavior: unchanged; no physics tests were altered.
+- Performance: no runtime profiling performed; this is a small UI-focus change and no optimization is claimed.
+- ML: not used; keyboard events are deterministic scripted tests, not machine learning.
+
+**Research:** Godot 4.7 Keyboard/Controller Navigation and Focus tutorial and Control class reference; the official Godot demo-project UI Accessibility sample (MIT license) was inspected as an open-source UI reference. No external code or assets were copied. See `RESEARCH_REGISTER.md`.
+
+**CI evidence:** the complete verbose run [44880365084](https://github.com/Legioniz/LatchPoint/actions/runs/44880365084) recorded physics audio shutdown on the Dummy driver at 44,100 Hz after 10 process frames and boot shutdown after 1 process frame. No retained MP3/ObjectDB/StringName diagnostics or Godot errors followed either process. The inherited `actions/checkout@v4` Node.js 20 deprecation notice remains tracked by PR #11.
+
+**Branch:** `feature/menu-keyboard-focus`, based on PR #16's combined settings/audio integration head. **Implementation commit:** `905fe58cf88e7549e82f381b8b55b6694ea22a78`. **PR:** [#17](https://github.com/Legioniz/LatchPoint/pull/17), open draft stacked on PR #16.
+
+
+## 2026-11-22 — Add gamepad confirm/cancel actions to menu navigation
+
+**Objective:** complete the controller-input portion of the existing menu UX slice without changing gameplay controls or the unconfirmed core loop.
+
+- Inspected the Godot 4.7.2 project configuration on the PR #17 branch. It had no project-level InputMap overrides; the engine's built-in `ui_up`/`ui_down` actions already include D-pad and left-stick navigation, but built-in `ui_accept` defaults to Enter/KP Enter/Space and `ui_cancel` defaults to Escape.
+- Added a small `UIInput.gd` autoload that adds all-device Joypad A to `ui_accept` and Joypad B to `ui_cancel` only when those exact global-device bindings are absent. Existing keyboard and user-defined action events are preserved.
+- Extended the boot smoke test with simulated D-pad navigation across the main, new/load, options and pause menus; it also verifies Joypad B pause/cancel behavior and Joypad A activation of the focused Resume button.
+- Kept controller input in Godot's existing built-in UI actions; no gameplay input actions, player movement behavior, scenes, assets or third-party dependencies were added.
+- Renamed the shared focus assertion diagnostic to "UI focus regression" because it now covers keyboard and gamepad events.
+
+**Acceptance criteria**
+- UIInput initializes before the main scene and leaves existing InputMap bindings intact.
+- `ui_accept` contains a global Joypad A binding and `ui_cancel` contains a global Joypad B binding.
+- D-pad navigation follows the existing explicit focus neighbors and never focuses disabled Load Game.
+- Joypad B opens/closes pause through `ui_cancel`; Joypad A activates focused Resume through `ui_accept`.
+- Existing keyboard, settings, display, physics and audio smoke checks remain enabled.
+
+**Verification**
+- Local Godot execution: not available in this environment.
+- Godot 4.7.2 GitHub Actions: passed on final code commit `fedc2a2aea08ead77bbee8ef218aa06a752be9c3` in [run 44997848266](https://github.com/Legioniz/LatchPoint/actions/runs/44997848266): project resource import, every tracked GDScript parse check, physics/scene smoke tests and boot smoke tests all completed successfully. The boot log confirms keyboard/gamepad UI navigation and settings/display checks passed.
+- Physical controller and native desktop testing: not performed; simulated joypad events verify the InputMap/Control path but do not validate SDL mappings or hardware behavior.
+- Verbose CI evidence: physics audio shutdown used the Dummy driver at 44,100 Hz (initial next-mix estimate 0.0741 s; observed mix after 11 process frames); boot shutdown used the Dummy driver at 44,100 Hz (0.0715 s; 11 frames). No retained MP3/ObjectDB/StringName diagnostics or Godot errors were emitted. The inherited `actions/checkout@v4` Node.js 20 deprecation notice remains unrelated and is tracked by PR #11.
+- Performance: no runtime profiling performed; the autoload adds two one-time InputMap lookups/conditional event additions during startup.
+- ML: not used; this is deterministic input regression testing, not machine learning.
+
+**Research:** Godot 4.7 InputEventJoypadButton, controller/gamepad input and GUI focus documentation, plus the 4.7-stable InputMap built-in action implementation. See `RESEARCH_REGISTER.md`.
+
+**Branch:** `feature/gamepad-ui-actions`, based on `feature/menu-keyboard-focus`. Verification and final commit details will be added after CI.
+
+
+## 2026-11-24 — Responsive menu layout
+
+**Objective:** complete the responsive-layout slice of the existing pause/menu UX backlog without changing the unconfirmed gameplay loop.
+
+- Replaced fixed pixel placement in the main, new/load and options screens with centered VBoxContainer layouts using consistent 16-pixel viewport insets.
+- Kept the pause background full-rect and moved its three controls into a centered MenuItems VBoxContainer.
+- Preserved existing menu actions, control names where possible, initial focus, keyboard/gamepad focus order, Joypad A/B mappings, disabled Load Game state, and options/settings scripts. Updated the pause controller and boot-smoke node paths for the new button parent.
+- Added tests/menu_layout_test.gd, which checks menu content bounds and pairwise overlap at 320x480, 640x360 and 1280x720 using isolated SubViewports.
+- Added the new layout test to the Godot validation workflow.
+
+**Acceptance criteria**
+- All existing menu controls remain present and connected to their existing actions.
+- Main, new/load, options and pause content remains within all three tested viewport sizes without overlap.
+- Existing keyboard/gamepad focus and pause/resume assertions continue to pass.
+- No gameplay, physics, audio, settings, save-data or core-loop behavior changes.
+
+**Verification:** first Godot 4.7.2 run [45344159805](https://github.com/Legioniz/LatchPoint/actions/runs/45344159805) passed the layout assertions but exposed retained AudioStreamMP3/ObjectDB diagnostics from the new standalone process. The test was corrected to invoke the existing shared audio-shutdown verifier after freeing its SubViewports. Follow-up run [45344414253](https://github.com/Legioniz/LatchPoint/actions/runs/45344414253) passed resource import, all tracked-GDScript parse checks, physics smoke, boot/settings/gamepad smoke, and the responsive layout test. The final verbose log checked all 12 menu/viewport combinations (42 control bounds/size checks plus pairwise overlap checks), observed audio mix resets after 6 boot frames and 2 layout-test frames at 44,100 Hz, and contained no Godot ERROR/WARNING or retained MP3/ObjectDB/StringName diagnostics. The only workflow warning was the existing actions/checkout@v4 Node.js 20 deprecation tracked by PR #11. Local Godot execution is unavailable in this runtime. Native desktop resize, touch and physical-controller visual checks remain manual follow-ups. No performance profile or ML test was performed.
+
+**Research:** Godot 4.7 Using Containers and Size and Anchors documentation. See RESEARCH_REGISTER.md. Commercial/indie gameplay comparisons are not applicable to this generic UI layout change; no third-party code or assets were reused.
