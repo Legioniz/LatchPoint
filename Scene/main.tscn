@@ -4,11 +4,13 @@
 [ext_resource type="Texture2D" uid="uid://grenc3wbyhq2" path="res://icon.svg" id="2_sblpm"]
 [ext_resource type="PackedScene" uid="uid://bpo0n7rkd6qjd" path="res://pause_menu.tscn" id="3_pause"]
 
-[ext_resource type="Script" path="res://UIInputRouter.gd" id="ui_input_router"]
+[ext_resource type="Script" path="res://Scene/main.gd" id="main_router"]
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_of7fa"]
 size = Vector2(122, 123)
 
 [node name="Main" type="Node2D" unique_id=430915198]
+script = ExtResource("main_router")
 position = Vector2(507, 179)
 
 [node name="Player" parent="." unique_id=903051167 instance=ExtResource("1_f6udf")]
@@ -108,6 +110,3 @@ mouse_filter = 2
 color = Color(0.035, 0.045, 0.075, 1)
 
 [node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
-
-[node name="UIInputRouter" type="Node" parent="."]
-script = ExtResource("ui_input_router")

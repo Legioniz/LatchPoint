@@ -11,3 +11,7 @@ func _on_new_pressed() -> void:
 
 func _on_load_pressed() -> void:
 	push_warning("Load Game is not available yet. Save/load support has not been implemented.")
+
+
+func _input(event: InputEvent) -> void:
+	UIInputRouter.route_event(event)

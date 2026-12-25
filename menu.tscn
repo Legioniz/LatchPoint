@@ -1,6 +1,5 @@
 [gd_scene format=3 uid="uid://c8l60tak5vrn8"]
 
-[ext_resource type="Script" path="res://UIInputRouter.gd" id="ui_input_router"]
 [sub_resource type="Theme" id="Theme_0gbd5"]
 
 [sub_resource type="GDScript" id="GDScript_vsb4k"]
@@ -9,6 +8,14 @@ script/source = "extends Control
 @onready var start_button: Button = $StartButton
 @onready var options_button: Button = $OptionsButton
 @onready var quit_button: Button = $QuitButton
+
+
+func _ready() -> void:
+	start_button.grab_focus.call_deferred()
+
+
+func _input(event: InputEvent) -> void:
+	UIInputRouter.route_event(event)
 
 
 func _on_start_button_pressed() -> void:
@@ -68,9 +75,6 @@ offset_top = 545.0
 offset_right = 374.0
 offset_bottom = 626.0
 text = "Quit"
-
-[node name="UIInputRouter" type="Node" parent="."]
-script = ExtResource("ui_input_router")
 
 [connection signal="pressed" from="StartButton" to="." method="_on_start_button_pressed"]
 [connection signal="pressed" from="OptionsButton" to="." method="_on_options_button_pressed"]

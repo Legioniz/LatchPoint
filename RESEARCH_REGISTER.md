@@ -351,3 +351,12 @@ These are alternative patterns, not a feature checklist. The current LatchPoint 
 - Project decision: each interactive scene root (main menu, new/load, options and gameplay) owns a `UIInputRouter` child. It maps Joypad A/B to existing `ui_accept`/`ui_cancel` action events; it does not modify the built-in InputMap.
 - The router is always-process so Joypad B can resume/cancel while the gameplay tree is paused. This avoids runtime built-in InputMap mutation, which the initial main-based experiment showed could clear focus in the boot test.
 - No third-party code/assets are reused.
+
+
+## 2026-12-25 — Script-level gamepad UI action routing
+
+- Godot 4.7 InputEvent: https://docs.godotengine.org/en/4.7/tutorials/inputs/inputevent.html
+- Godot supports dispatching a programmatically constructed `InputEventAction` with `Input.parse_input_event()`.
+- Project decision: use a shared static helper from each existing scene-root script (main menu, new/load, options and gameplay) to route Joypad A/B to `ui_accept`/`ui_cancel`. Avoid autoloads, additional Control/Node children and mutation of built-in InputMap entries because those earlier approaches regressed automatic GUI focus in the actual headless test.
+- The gameplay root remains input-active while paused so Joypad B can resume/cancel.
+- No third-party code/assets are reused.

@@ -1,15 +1,11 @@
-extends Node
-## Translates standardized Joypad A/B events to Godot's existing UI actions.
-## Built-in InputMap defaults are deliberately left unchanged.
+class_name UIInputRouter
+extends RefCounted
+## Routes Joypad A/B into Godot's standard UI accept/cancel action stream.
 
 
-func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-
-
-func _input(event: InputEvent) -> void:
+static func route_event(event: InputEvent) -> bool:
 	if not event is InputEventJoypadButton or event.device < 0:
-		return
+		return false
 
 	var action: StringName = &""
 	match event.button_index:
@@ -18,7 +14,7 @@ func _input(event: InputEvent) -> void:
 		JOY_BUTTON_B:
 			action = &"ui_cancel"
 		_:
-			return
+			return false
 
 	var action_event := InputEventAction.new()
 	action_event.action = action
@@ -26,4 +22,4 @@ func _input(event: InputEvent) -> void:
 	action_event.strength = 1.0 if event.pressed else 0.0
 	action_event.device = event.device
 	Input.parse_input_event(action_event)
-	get_viewport().set_input_as_handled()
+	return true

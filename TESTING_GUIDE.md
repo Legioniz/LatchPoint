@@ -175,3 +175,8 @@ The project-level Input Map defines controller defaults before scene focus is es
 ## Scene-local gamepad action routing
 
 The menu and gameplay roots include `UIInputRouter.gd`, which translates physical Joypad A/B button events into Godot's existing `ui_accept` and `ui_cancel` actions. The router does not modify the built-in InputMap and remains active during pause. The boot smoke test verifies D-pad navigation, A confirmation and B cancel/pause against focused Controls. Synthetic events do not verify physical controller hardware or SDL mappings.
+
+
+## Script-level gamepad action routing
+
+The existing main menu, new/load, options and gameplay root scripts call the shared `UIInputRouter.gd` helper. It translates Joypad A/B into `ui_accept`/`ui_cancel` via `InputEventAction` and does not alter built-in InputMap entries or add Control/Node children. Gameplay input routing remains active while paused. The boot test exercises D-pad navigation, A confirmation and B cancel/pause. Synthetic tests do not replace physical controller/SDL testing.

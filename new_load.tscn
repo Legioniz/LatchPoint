@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://c4xhy7jptsv6m" path="res://new_load.gd" id="1_p47oy"]
 
-[ext_resource type="Script" path="res://UIInputRouter.gd" id="ui_input_router"]
 [node name="New_Load" type="Control" unique_id=937797107]
 layout_mode = 3
 anchors_preset = 15
@@ -34,9 +33,6 @@ offset_right = 752.0
 offset_bottom = 457.40497
 disabled = true
 text = "Load Game (Coming Soon)"
-
-[node name="UIInputRouter" type="Node" parent="."]
-script = ExtResource("ui_input_router")
 
 [connection signal="pressed" from="New" to="." method="_on_new_pressed"]
 [connection signal="pressed" from="Load" to="." method="_on_load_pressed"]

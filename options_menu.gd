@@ -6,3 +6,7 @@ func _on_button_pressed() -> void:
 		focused_node.release_focus()
 	var error_code = get_tree().change_scene_to_file("res://menu.tscn")
 	
+
+
+func _input(event: InputEvent) -> void:
+	UIInputRouter.route_event(event)

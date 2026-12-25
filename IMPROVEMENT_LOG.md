@@ -299,7 +299,7 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - Added a `UIInput.gd` autoload that routes hardware Joypad A/B button events into Godot's existing `ui_accept`/`ui_cancel` action events. It does not modify built-in InputMap entries, so existing focus and keyboard bindings remain untouched. The autoload processes input while the game is paused.
 - Kept menu direction on Godot's built-in `ui_up` / `ui_down` actions, so D-pad and left-stick focus navigation stays consistent with the explicit focus neighbors.
 - Extended the boot smoke test with synthetic D-pad/A/B events across main, new/load, options and pause menus. It verifies the disabled Load control stays skipped, Joypad B toggles pause, and Joypad A activates Resume.
-- The original PR run [44997848266](https://github.com/Legioniz/LatchPoint/actions/runs/44997848266) passed the gamepad tests on its earlier stack. Main-based InputMap mutations caused focus regressions, so the revised implementation is scene-local and leaves built-in actions untouched. Current validation is pending.
+- The original PR run [44997848266](https://github.com/Legioniz/LatchPoint/actions/runs/44997848266) passed the gamepad tests on its earlier stack. Main-based InputMap and extra scene-node attempts caused focus regressions, so the revised implementation is invoked from existing scene-root scripts, leaves built-in actions untouched and adds no Controls/Nodes. Current validation is pending.
 - Physical controller/SDL mapping and platform-specific button labelling remain manual checks. No gameplay movement bindings or gameplay behavior changed.
 
 **PR:** [#18](https://github.com/Legioniz/LatchPoint/pull/18).
