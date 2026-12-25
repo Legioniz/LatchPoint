@@ -1,14 +1,12 @@
 extends Node
 ## Adds standard gamepad face-button bindings to Godot's built-in UI actions.
 
-const GAMEPAD_ACCEPT_BUTTON: int = JOY_BUTTON_A
-const GAMEPAD_CANCEL_BUTTON: int = JOY_BUTTON_B
-const ALL_GAMEPADS: int = -1
 
-
-func _enter_tree() -> void:
-	_ensure_joypad_binding(&"ui_accept", GAMEPAD_ACCEPT_BUTTON)
-	_ensure_joypad_binding(&"ui_cancel", GAMEPAD_CANCEL_BUTTON)
+func _ready() -> void:
+	# Let the main scene establish its initial Control focus before changing UI actions.
+	await get_tree().process_frame
+	_ensure_joypad_binding(&"ui_accept", JOY_BUTTON_A)
+	_ensure_joypad_binding(&"ui_cancel", JOY_BUTTON_B)
 
 
 func _ensure_joypad_binding(action: StringName, button_index: int) -> void:
@@ -18,7 +16,7 @@ func _ensure_joypad_binding(action: StringName, button_index: int) -> void:
 
 	var event := InputEventJoypadButton.new()
 	event.button_index = button_index
-	event.device = ALL_GAMEPADS
+	event.device = -1
 
 	if not InputMap.action_has_event(action, event):
 		InputMap.action_add_event(action, event)
