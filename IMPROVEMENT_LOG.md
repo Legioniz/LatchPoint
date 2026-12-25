@@ -258,3 +258,13 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - The original PR branch run [43570241492](https://github.com/Legioniz/LatchPoint/actions/runs/43570241492) passed its Godot tests without a Node 20 deprecation warning, but it predated the later settings, gamepad, responsive-layout, physics-stack and interaction changes.
 - **Current integration evidence:** pending a fresh Godot 4.7.2 workflow run from the updated main-based feature stack. The workflow will be expanded to include all shipping interaction/layout smoke tests before final acceptance.
 - No third-party code, gameplay logic, scenes, project settings or assets were copied/changed by this workflow update. The upstream actions are MIT-licensed; no action source is vendored into the game.
+
+
+## 2026-12-25 — Persistent audio and fullscreen preferences
+
+- Added `Settings.gd` as a focused autoload for per-install preferences, safe defaults, type/range validation and ConfigFile persistence.
+- Stored Master/Music/SFX linear bus values and fullscreen preference in `user://settings.cfg`; this remains separate from gameplay-progress saves.
+- Registered Settings before Audio. Audio loads saved values before applying volumes; display controls use the Settings owner. Slider writes are debounced and pending changes flush on exit.
+- Expanded the boot smoke test for first-run defaults, round-trip persistence, invalid-value recovery, Audio/Settings synchronization and window-decoration restoration. Expanded the physics smoke test with real-player acceleration, friction, grounded-jump, gravity and airborne-jump rejection assertions.
+- Historical Godot 4.7.2 CI run [42775181753](https://github.com/Legioniz/LatchPoint/actions/runs/42775181753) passed import, tracked-GDScript parsing, physics and boot/settings checks. Its old test shutdown path still emitted the then-open MP3/ObjectDB warning; the later shared audio verifier is integrated downstream in PR #16.
+- Local Godot execution and desktop restart/fullscreen/audio verification were not performed in this environment. The settings feature does not implement gameplay saves.
