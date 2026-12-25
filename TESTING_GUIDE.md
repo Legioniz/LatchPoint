@@ -43,7 +43,9 @@ The physics smoke test checks required scene loading, gameplay player landing, a
 - Gravity increasing vertical velocity after the jump.
 - A second jump press does not reset vertical velocity while the player is airborne.
 
-These are regression checks for the current controller, not a final movement-feel approval. They do not yet cover slopes, one-way platforms, moving platforms, hazards, high-speed gameplay movement, corners, collision masks, or respawn overlap.
+The real gameplay scene is also checked for a collision-layer contract: every enabled `StaticBody2D` platform must have a non-zero collision layer with at least one bit included in the player's `collision_mask`. The assertion uses bitwise overlap rather than assuming a specific layer number. This covers the current static platforms only; it does not claim coverage for hazards, one-way platforms, moving platforms, or future interactables.
+
+These are regression checks for the current controller, not a final movement-feel approval. Slopes, one-way platforms, moving platforms, hazards, high-speed gameplay movement, corners, and respawn overlap remain untested.
 
 ## Settings persistence diagnostics
 
@@ -60,10 +62,14 @@ The runtime settings file is `user://settings.cfg`; it is separate from gameplay
 
 ## Audio shutdown diagnostics
 
-- Run both smoke-test commands with `--verbose` and inspect the complete process output, not just the exit code.
-- The initial inspected CI run `42573252526` reported retained `AudioStreamPlaybackMP3` / `AudioStreamMP3` references after the physics test but not after the boot test. Later successful runs `42772371690`, `42772488665` and `42775181753` report the same retained references after both smoke-test processes, each pointing to `res://Project_bullshit.mp3`. The latest run also confirms the settings fixtures no longer leave a Settings.gd resource or out-of-tree Node-path errors.
-- The tests call `Audio.shutdown_audio()` and wait two process frames. This has not yet been demonstrated to release the AudioServer's playback-list reference before either process exits.
-- Track investigation in [issue #3](https://github.com/Legioniz/LatchPoint/issues/3). Do not hide the warning or remove the music check to make CI appear clean. A fix is accepted only after the verbose CI logs show the expected shutdown behavior or the engine limitation is reproduced and documented.
+- Run both smoke-test commands with `--verbose` and inspect the complete process output after each process, not just the exit code.
+- Both processes must stop and clear their AudioStreamPlayer, assert that no playback or stream remains, observe a reset in `AudioServer.get_time_since_last_mix()` (maximum 120 process frames), and allow two more process frames for main-thread cleanup. Each process has an independent AudioServer lifecycle.
+- Godot headless mode selects the Dummy audio driver. A missing mix-age reset is a test failure.
+- In final Godot 4.7.2 run [43174879566](https://github.com/Legioniz/LatchPoint/actions/runs/43174879566), the physics process observed a mix reset after 10 frames and the boot process after 2 frames (Dummy driver, 44,100 Hz). The complete verbose job log contains no retained MP3/ObjectDB warnings, `ERROR` or `WARNING` lines after either process. Issue [#3](https://github.com/Legioniz/LatchPoint/issues/3) is resolved on this branch; leave it open until the stacked change is integrated.
+- After consolidating the shared verifier, run [44255209541](https://github.com/Legioniz/LatchPoint/actions/runs/44255209541) passed both independent processes: physics observed the Dummy-driver mix reset after 9 frames and boot after 13 frames (44,100 Hz). The complete process output contains no retained MP3/ObjectDB/StringName diagnostics or Godot errors. The inherited checkout action still emits a Node.js 20 deprecation warning; see PR #11.
+
+
+The shutdown contract is implemented once in `tests/audio_shutdown_verifier.gd`. Each smoke-test process invokes it independently: the physics test requires background playback to have started, while the boot test verifies cleanup without imposing that extra precondition. Keep the per-process calls; one process cannot clean up another process's AudioServer state.
 
 ## Manual display and audio-settings check
 
@@ -91,3 +97,29 @@ Record the operating system, display setup, Godot version, and observed result i
 No reinforcement-learning agent is currently part of the project. Use deterministic or seeded scripted input tests where a measurable objective exists; do not label those tests as machine learning.
 
 Do not claim performance improvements without recording comparable before/after measurements on the same target hardware and project state.
+
+## Settings persistence lifecycle regression
+
+The boot smoke test covers both the settings data rules and the real debounce/teardown path:
+
+- Missing file uses safe defaults.
+- Valid audio/display values survive a ConfigFile save/reload round trip.
+- Invalid value types and out-of-range audio values recover to validated defaults.
+- Music bus changes synchronize with the Settings autoload.
+- An in-tree Settings fixture starts its 0.5-second debounce Timer; the test verifies the file is still absent before the timer can process.
+- Freeing that fixture invokes the exit-tree callback. The test reloads the isolated file and verifies the latest preference was flushed.
+
+The temporary file is user://latchpoint_settings_smoke_test.cfg and is removed after the test. This is an in-process lifecycle test, not a separate-process application restart test. Keep manual desktop fullscreen/restart verification separate from headless CI.
+
+
+## Combined settings/audio lifecycle integration
+
+The integration branch combines the settings lifecycle regression with the shared audio shutdown verifier:
+
+- The physics smoke test requires that background playback started before shutdown.
+- The boot smoke test retains its settings debounce/exit-tree, audio-settings synchronization, and display-decoration checks.
+- Both tests stop and clear the AudioStreamPlayer, verify no stream/playback remains, observe a mix-age reset within 120 process frames, and wait two additional process frames.
+- Each smoke-test command is a separate Godot process. Inspect the complete verbose log after each process; a successful exit code alone is not sufficient evidence of clean shutdown.
+- The settings test continues to use and remove only its isolated `user://latchpoint_settings_smoke_test.cfg` file.
+
+Godot 4.7.2 run [44689407205](https://github.com/Legioniz/LatchPoint/actions/runs/44689407205) verified the combined branch: physics observed a Dummy-driver mix reset after 7 process frames and boot after 9 frames, both at 44,100 Hz. The full verbose log contained no retained ObjectDB/MP3/StringName diagnostics after either process. Issue [#3](https://github.com/Legioniz/LatchPoint/issues/3) remains open until the dependent stack reaches the default branch. Do not suppress retention diagnostics.

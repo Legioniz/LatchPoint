@@ -278,3 +278,17 @@ These are alternative patterns, not a feature checklist. The current LatchPoint 
 - Store per-install preferences in `user://settings.cfg`, validate loaded types and numeric ranges, and keep them separate from future gameplay save slots.
 - The 0.5-second write debounce avoids disk writes on every slider event; pending settings are flushed when the Settings autoload exits.
 - Settings Menu Lite (https://github.com/godot-forge/settings-menu-lite-godot) was reviewed as an MIT-licensed architecture reference only; no code, scenes, UI or assets were copied. A ConfigFile settings tutorial was also reviewed; no article code was copied.
+
+
+## 2026-12-25 — Collision-layer contract and shared audio shutdown verification
+
+### Collision layer/mask contract
+- Godot 4.7 CollisionObject2D: https://docs.godotengine.org/en/4.7/classes/class_collisionobject2d.html
+- A collision layer describes where an object exists; a collision mask describes what it scans. The real gameplay scene is tested so each enabled StaticBody2D platform has a non-zero layer and overlaps the player's collision mask.
+- The player controller, collision geometry and project settings are unchanged by this assertion. It covers current static platforms only.
+
+### Audio shutdown lifecycle
+- Godot 4.7 AudioServer: https://docs.godotengine.org/en/4.7/classes/class_audioserver.html
+- The shared test-only helper observes a reset in `AudioServer.get_time_since_last_mix()` after AudioStreamPlayer shutdown, with a bounded frame wait and two additional process frames for deferred cleanup.
+- The helper is run independently in physics and boot smoke-test processes. It checks playback/stream state, but a mix-age reset is a synchronization observation rather than a direct reference-count assertion. Full process logs must still be inspected for ObjectDB/resource/MP3/StringName diagnostics.
+- This combined integration uses headless Godot 4.7.2's Dummy audio driver; native desktop playback remains unverified.

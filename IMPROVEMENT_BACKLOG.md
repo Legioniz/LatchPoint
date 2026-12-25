@@ -65,3 +65,11 @@ These downstream items are implemented and tested on their respective open branc
 - **Integration limitation:** PR #16 is still a draft stacked on PR #14; its head compares to main as 96 commits ahead and 9 behind. It does not include PR #11's pinned Node 24 workflow, PR #12's remaining sidecar corrections or PR #13's high-speed collision probes. The workflow still emits the Node.js 20 deprecation notice for `actions/checkout@v4`. Issue #3 remains open until the stack reaches main and a main-based validation run is clean.
 - **Current repository access finding:** GitHub reports the repository as public and the branch listing explicitly reports `main.protected=false`. No repository settings were changed. Owner confirmation is still required for visibility and branch-protection policy.
 - **P0 remains:** the player promise, definitive core loop, win/fail states and design pillars are not approved. Do not add unrelated gameplay systems.
+
+
+## Integrated settings/audio/collision baseline — 2026-12-25
+
+- [x] Persistent audio/display preferences integrated by PR #6; settings round-trip, validation, exit flush and Audio/Settings synchronization are covered by the boot tests.
+- [x] Static-platform collision-layer/player-mask assertion integrated through PR #7.
+- [x] Shared AudioServer mix-cycle shutdown verification integrated for both independent smoke-test processes through PR #14 and PR #16. Keep issue #3 open until a fresh main-based run confirms clean full logs.
+- [x] Audio import sidecar source paths and file existence are checked in the physics smoke test; the three additional MP3 files remain subject to provenance confirmation.
