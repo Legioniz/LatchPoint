@@ -29,7 +29,8 @@ Review **Project Settings → Input Map** for the active bindings.
 - Follow camera with smoothing and static platform collision geometry.
 - Audio autoload, music controls and fullscreen/windowed display handling.
 - Persisted Master, Music and SFX levels plus fullscreen preference in validated `user://settings.cfg`.
-- Headless scene, movement, physics, settings-persistence and boot regression tests.
+- Headless scene, movement, physics, settings-persistence, menu-focus and boot regression tests.
+- Menus establish deferred initial keyboard focus and explicit up/down navigation; disabled Load Game stays out of the focus order.
 - Fullscreen/windowed switching restores native window decorations in windowed mode.
 
 Load Game remains disabled until a real save/load flow exists. The project is a prototype, not a finished or release-ready game.
