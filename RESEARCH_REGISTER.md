@@ -313,3 +313,22 @@ These are alternative patterns, not a feature checklist. The current LatchPoint 
 ### Verification boundary
 - Deterministic headless tests dispatch keyboard events through the viewport and verify focus ownership, navigation, pause entry and resume activation.
 - Headless event simulation does not verify physical gamepad hardware, mouse usability, visible focus styling or native desktop presentation. Those checks remain pending.
+
+
+## 2026-12-25 — Default gamepad confirm/cancel actions
+
+### Official Godot 4.7 — InputEventJoypadButton
+- Source: https://docs.godotengine.org/en/4.7/classes/class_inputeventjoypadbutton.html
+- Use standardized JoyButton identifiers for controller input rather than platform-specific raw button numbers.
+
+### Official Godot 4.7 — Controllers, gamepads and joysticks
+- Source: https://docs.godotengine.org/en/4.7/tutorials/inputs/controllers_gamepads_joysticks.html
+- Keep directional navigation on the built-in `ui_up`/`ui_down` actions. D-pad and left-stick navigation already work through those actions; add only the missing confirm/cancel bindings.
+
+### Godot 4.7-stable InputMap defaults
+- Source: https://github.com/godotengine/godot/blob/4.7-stable/core/input/input_map.cpp
+- The built-in `ui_accept` defaults include Enter, keypad Enter and Space; `ui_cancel` defaults to Escape. The built-in directional actions include keyboard arrows, D-pad and left-stick events.
+- Project decision: add all-device Joypad A to `ui_accept` and Joypad B to `ui_cancel` through `UIInput.gd`; preserve existing keyboard/user events and avoid duplicate global-device bindings. No engine code is copied.
+
+### Verification boundary
+- Synthetic Joypad events verify InputMap and focused-Control behavior. They do not verify physical controller hardware, SDL mappings, analog dead zones or platform-specific button labels.

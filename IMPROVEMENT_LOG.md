@@ -292,3 +292,14 @@ Each completed cycle records its purpose, affected files, sources, verification 
 - Physical keyboard/gamepad, mouse and visual focus checks remain outstanding; no gameplay rule or physics behavior was changed.
 
 **PR:** [#17](https://github.com/Legioniz/LatchPoint/pull/17).
+
+
+## 2026-12-25 — Add gamepad confirm/cancel actions to menu navigation
+
+- Added `UIInput.gd` as an early autoload. It adds all-device Joypad A to `ui_accept` and Joypad B to `ui_cancel` only when those exact global-device bindings are absent; existing keyboard and user-defined events are preserved.
+- Kept menu direction on Godot's built-in `ui_up` / `ui_down` actions, so D-pad and left-stick focus navigation stays consistent with the explicit focus neighbors.
+- Extended the boot smoke test with synthetic D-pad/A/B events across main, new/load, options and pause menus. It verifies the disabled Load control stays skipped, Joypad B toggles pause, and Joypad A activates Resume.
+- The original PR run [44997848266](https://github.com/Legioniz/LatchPoint/actions/runs/44997848266) passed the gamepad tests on its earlier stack. The current main-based integration is undergoing fresh CI validation.
+- Physical controller/SDL mapping and platform-specific button labelling remain manual checks. No gameplay movement bindings or gameplay behavior changed.
+
+**PR:** [#18](https://github.com/Legioniz/LatchPoint/pull/18).

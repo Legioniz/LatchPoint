@@ -145,3 +145,23 @@ godot --headless --path . --verbose --script res://tests/boot_smoke_test.gd
 Godot 4.7.2 run [44880365084](https://github.com/Legioniz/LatchPoint/actions/runs/44880365084) passed these assertions on the original feature head. The current integrated main-based branch must rerun the updated workflow before this slice is considered verified.
 
 The test simulates keyboard events; it does not prove physical gamepad behavior, mouse usability, visible focus styles or native desktop UI presentation. Verify those manually on supported platforms.
+
+
+## Gamepad menu navigation regression
+
+The boot smoke test uses synthetic Joypad button events to verify:
+
+- Joypad A is present on built-in `ui_accept` for all devices.
+- Joypad B is present on built-in `ui_cancel` for all devices.
+- Existing Space and Escape keyboard bindings remain available; global A/B bindings are not duplicated.
+- D-pad navigation follows the focus order on main, options and pause menus.
+- Disabled Load Game remains disabled and non-focusable.
+- Joypad B opens/closes Pause; Joypad A activates the focused Resume button.
+
+Run with:
+
+```sh
+godot --headless --path . --verbose --script res://tests/boot_smoke_test.gd
+```
+
+Synthetic events verify project InputMap and Control behavior, not physical controller hardware, SDL mappings, analog dead zones or button labelling. Verify those on supported target controllers before declaring controller UX complete. Historical PR branch run [44997848266](https://github.com/Legioniz/LatchPoint/actions/runs/44997848266) passed this suite; current main-based CI is required after integration.

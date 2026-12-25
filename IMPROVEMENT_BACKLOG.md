@@ -15,7 +15,7 @@ Items are not promises to implement immediately. Re-score them after inspecting 
 - [ ] **Audit all interactive collision geometry.** Goal: verify sprite/collision alignment and document layers/masks for players, platforms, hazards and interactables. Acceptance: visible collision-shape playtest and automated checks.
 - [x] **Make options fully persistent.** Master/Music/SFX levels and fullscreen preference persist in validated `user://settings.cfg`; writes are debounced and pending changes flush on exit. Godot 4.7.2 settings regression checks passed on PR #6. Native desktop restart/window verification remains manual; gameplay save/load is separate.
 
-- [ ] **Finish pause and menu UX.** Goal: responsive layout, keyboard/gamepad focus, consistent transitions and meaningful disabled states. Acceptance: every control works or clearly explains why unavailable. Keyboard focus and explicit vertical traversal are integrated and headless-tested; responsive layout and physical gamepad verification remain open.
+- [ ] **Finish pause and menu UX.** Goal: responsive layout, keyboard/gamepad focus, consistent transitions and meaningful disabled states. Acceptance: every control works or clearly explains why unavailable. Keyboard focus, D-pad traversal and Joypad A/B confirm/cancel are integrated and headless-tested; responsive layout and physical-controller verification remain open.
 
 ## P2 — Game systems (dependent on core-loop decision)
 
